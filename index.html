@@ -44,6 +44,42 @@ textarea::placeholder{color:var(--violet)}
   transform:translateX(100%);transition:transform .3s ease;
   z-index:900;overflow-y:auto;padding:calc(15px + max(24px, env(safe-area-inset-top))) 15px 15px}
 .side-panel.open{transform:translateX(0)}
+
+/* ====== ملمس ورقي لقائمة الجنب ====== */
+.side-panel{
+  background-color:#F0E5D2;
+  background-image:url('textures/ivory-paper.svg');
+  background-repeat:repeat;
+  background-size:256px 256px;
+  color:#806747;
+  border-left:2px solid #9E1B32;
+  box-shadow:-14px 0 34px rgba(0,0,0,.34)
+}
+.side-panel .side-header{border-bottom-color:rgba(126,96,62,.34)}
+.side-panel .side-title{color:#806747}
+.side-panel .side-close{
+  color:#806747;
+  border-color:rgba(126,96,62,.42);
+  background:rgba(255,250,239,.48)
+}
+.side-panel .side-close:hover{background:rgba(158,27,50,.14)}
+.side-panel .side-section .label{color:#967B58}
+.side-panel .poet-input{
+  background:rgba(255,250,239,.64);
+  color:#806747;
+  border-color:rgba(126,96,62,.42)
+}
+.side-panel .poet-input::placeholder{color:#A28A6B}
+.side-panel .btn{
+  background:rgba(255,250,239,.62);
+  color:#806747;
+  border-color:rgba(126,96,62,.42)
+}
+.side-panel .btn:hover{border-color:#9E1B32;background:rgba(255,250,239,.82)}
+.side-panel .btn:active,.side-panel .btn.active{
+  background:rgba(158,27,50,.13);
+  color:#745A3D
+}
 .side-header{display:flex;justify-content:space-between;align-items:center;
   margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid var(--crimson)}
 .side-title{font-family:'Amiri',serif;font-size:22px;font-weight:700;color:var(--beige)}
@@ -262,8 +298,8 @@ textarea::placeholder{color:var(--violet)}
     <button id="open-saved" class="btn"><span class="btn-label">القصائد المحفوظة</span></button>
   </div>
   <div class="side-section">
-    <div class="label">التدريب</div>
-    <button id="open-write" class="btn"><span class="btn-label">اكتب على بحر</span></button>
+    <div class="label">الكتابة</div>
+    <button id="open-write" class="btn"><span class="btn-label">كتابة قصيدة</span></button>
   </div>
 
   <div class="side-section">
@@ -278,7 +314,7 @@ textarea::placeholder{color:var(--violet)}
 <div id="write-page" class="write-page" style="display:none">
   <div class="write-content">
     <div class="page-header">
-      <h2>اكتب على بحر</h2>
+      <h2>كتابة قصيدة</h2>
       <button id="write-close" class="side-close" aria-label="إغلاق">×</button>
     </div>
     <div class="write-field">
@@ -714,8 +750,9 @@ addCorners();
 
 const esc=s=>String(s).replace(/[&<>]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[x]));
 function fmt(code){
-  if(!syllabicMode)return code.replace(/\?/g,'؟');
-  return code.replace(/\/o|\/|o|\?/g,t=>({'/o':'–','/':'ب','o':'ه','?':'؟'}[t]));
+  if(String(code).includes('?'))return 'التوثيق ناقص';
+  if(!syllabicMode)return code;
+  return code.split('/o').join('–').split('/').join('ب').split('o').join('ه');
 }
 const block=(label,body,cls)=>'<div class="block '+(cls||'')+'"><div class="label">'+label+'</div>'+body+'</div>';
 const PARTS=[['////o','فاصلة كبرى','fasila'],['///o','فاصلة صغرى','fasila'],['//o','وتد مجموع','watad'],['/o/','وتد مفروق','watad'],['/o','سبب خفيف','sabab'],['//','سبب ثقيل','sabab']];
@@ -742,6 +779,7 @@ function writing(reading,bad){
 function shatrView(hit){
   const {r,p}=hit,a=align(r.sym,p.feet);
   let h=block('الكتابة العروضية',writing(r,a.badSym)+'<div class="sym-row" dir="ltr">'+fmt(r.sym)+'</div>'+
+    (r.sym.includes('?')?'<div class="note">التوثيق ناقص</div>':'')+
     (a.badSym.size?'<div class="note">الخط الأحمر: موضع مخالفة الوزن</div>':''));
   h+=block('التفعيلات على قالب البحر','<div class="feet">'+p.feet.map((f,i)=>{
     const end=i===p.feet.length-1,role=end?(p.pos==='تصريع'?'ضرب (تصريع)':p.pos==='شطر'?'ضرب':p.pos):'حشو';
@@ -754,15 +792,16 @@ function shatrView(hit){
   if(r.used.length)h+=block('القواعد المطبقة',r.used.map(x=>'<span class="rule-tag used">'+x+'</span>').join(' '));
   return h;
 }
-function header(title,res){
+function header(title,res,complete=true){
   const best=res.list[0];
   let h='<div class="bahr-main"><div class="bahr-name">'+best.bahr+' <span class="bahr-meta">('+best.type+')</span></div></div>';
-  h+=best.d===0?'<div class="agree-yes">✓ مطابق للوزن</div>':'<div class="agree-no">⚠ أقرب وزن، وبينه وبين المقروء '+best.d+' من المواضع</div>';
+  h+=!complete?'<div class="agree-no">التوثيق ناقص</div>':best.d===0?'<div class="agree-yes">✓ مطابق للوزن</div>':'<div class="agree-no">⚠ أقرب وزن، وبينه وبين المقروء '+best.d+' من المواضع</div>';
   h+='<div class="stats-line">بحث المضاعفة: وقف عند سماحية '+res.k+' · '+res.compared+' مقارنة</div>';
   const ties=res.list.slice(1,4);
   if(ties.length)h+='<div class="cands">'+ties.map(x=>'<div class="cand"><span class="nm">'+x.bahr+' ('+x.type+')</span><span class="vr">أخطاء '+x.d+'</span></div>').join('')+'</div>';
   return block(title,h,'bahr-verified');
 }
+
 function single(reads){
   const res=searchShatr(reads);if(!res)return '<div class="hint">تعذّر التعرف على الوزن</div>';
   let h='';
@@ -771,7 +810,7 @@ function single(reads){
     if(c.length)h+=block('إن كان الشطر لم يكتمل','<div class="cands">'+c.slice(0,6).map(x=>'<div class="cand"><span class="nm">'+x.p.bahr+' ('+x.p.type+')</span><span class="code" dir="ltr">'+fmt(x.rest)+'</span></div>').join('')+'</div>');
   }
   if(!bahrOn)return block('الكتابة العروضية',writing(res.list[0].r,[])+'<div class="sym-row" dir="ltr">'+fmt(res.list[0].r.sym)+'</div>');
-  return h+header('البحر',res)+shatrView(res.list[0]);
+  return h+header('البحر',res,!reads.some(r=>r.sym.includes('?')))+shatrView(res.list[0]);
 }
 
 /* ============ المرحلة 2: القافية ============ */
@@ -968,7 +1007,7 @@ function renderQafiyaCard(qafiya,issues){
     const info=qafiya.uncertaintyInfo;
     const override=rawiOverride.get(qafiya.word);
     if(!override){
-      html+='<div class="qafiya-uncertain"><strong>موضع محتمل:</strong> «'+esc(info.letter)+'» — وصل أو روي: ';
+      html+='<div class="qafiya-uncertain"><strong>التوثيق ناقص</strong><div>تعيين الحرف</div>';
       html+='<button class="qafiya-choice" data-word="'+esc(qafiya.word)+'" data-choice="wasl">'+esc(info.letter)+' وصل</button>';
       html+='<button class="qafiya-choice" data-word="'+esc(qafiya.word)+'" data-choice="rawi">'+esc(info.letter)+' روي</button>';
       html+='</div>';
@@ -994,13 +1033,13 @@ function buildPoemSummary(bayts,qafiyas){
 
   const validQ=qafiyas.filter(q=>q&&q.rawi);
   if(!validQ.length){
-    h+='<div class="note">لم يُستطع تحليل القافية</div></div>';
+    h+='<div class="note">التوثيق ناقص</div></div>';
     return h;
   }
 
   const autoRawi=detectAutoRawi(validQ);
   if(!autoRawi){
-    h+='<div class="note">الروي غير واضح</div></div>';
+    h+='<div class="note">التوثيق ناقص</div></div>';
     return h;
   }
 
@@ -1127,7 +1166,7 @@ function savedOpen(id){
 }
 
 function savedDelete(id){
-  if(!confirm('حذف هذه القصيدة نهائيًا؟'))return;
+  if(!confirm('تأكيد حذف القصيدة نهائيًا'))return;
   const arr=loadNotebook().filter(x=>x.id!==id);
   if(saveNotebook(arr)){
     if(editingId===id)editingId=null;
@@ -1145,7 +1184,7 @@ function savedSaveForm(){
 
   const arr=loadNotebook();
   let ix=editingId?arr.findIndex(p=>p.id===editingId):-1;
-  if(ix>=0&&!confirm('تحديث «'+arr[ix].title+'»؟\n«إلغاء» يحفظها قصيدة جديدة.'))ix=-1;
+  if(ix>=0&&!confirm('تحديث «'+arr[ix].title+'». اختيار الإلغاء يحفظها قصيدة جديدة.'))ix=-1;
   if(ix>=0){arr[ix]={...arr[ix],title,poet,bahr,rawi,text};}
   else{
     arr.push({id:'p'+Date.now()+Math.random().toString(36).slice(2,7),title,poet,bahr,rawi,text});
@@ -1165,7 +1204,7 @@ function quickSaveCurrent(){
   if(!text){alert('النص فارغ');return;}
 
   const all=loadNotebook(),open=all.find(p=>p.id===editingId);
-  if(open&&confirm('تحديث «'+open.title+'»؟\n«إلغاء» يحفظها قصيدة جديدة.')){
+  if(open&&confirm('تحديث «'+open.title+'». اختيار الإلغاء يحفظها قصيدة جديدة.')){
     open.text=text;
     alert(saveNotebook(all)?'تم التحديث':'تعذر الحفظ');
     return;
@@ -1565,7 +1604,7 @@ function renderWriteExercise(){
   const complete1=!best.s1.r.sym.includes('?'),complete2=!best.s2.r.sym.includes('?');
   const exact=best.d===0&&complete1&&complete2;
   const line=(name,hit,alignment,complete)=>{
-    const note=!complete?'<div class="write-muted">بعض الحروف بلا حركة ظاهرة؛ أكمل التشكيل لتحصل على تصحيح موثوق.</div>':
+    const note=!complete?'<div class="write-muted">التوثيق ناقص</div>':
       alignment.badSym.size?'<div class="write-bad">مواضع الوزن المخالفة ملوّنة بالأحمر.</div>':'<div class="write-good">✓ هذا الجزء مطابق.</div>';
     return '<div class="write-line"><div class="label">'+name+'</div>'+writing(hit.r,alignment.badSym)+
       '<div class="sym-row" dir="ltr">'+fmt(hit.r.sym)+'</div>'+note+'</div>';
@@ -1591,7 +1630,7 @@ function renderWriteExercise(){
       ' · التأسيس: '+esc(q.taasis||'لا يظهر')+' · الوصل: '+esc(q.wasl||'لا يظهر')+' · الخروج: '+esc(q.khuruj||'لا يظهر')+'</div>';
     if(failures.length)html+='<div class="write-bad">مخالفة شروط القافية: '+failures.map(x=>esc(x[0])).join('، ')+'</div>';
     else html+='<div class="write-good">✓ لا توجد مخالفة للشروط التي حددتها.</div>';
-    if(q.hasUncertainty)html+='<div class="write-muted">تنبيه: تعيين حرف الروي في هذه الكلمة غير محسوم آليًا.</div>';
+    if(q.hasUncertainty)html+='<div class="write-muted">التوثيق ناقص</div>';
     html+='</div>';
   }else html+='<div class="write-bad">تعذر تحليل قافية العجز؛ تأكد من إدخال كلمة النهاية وتشكيلها.</div>';
   out.innerHTML=html;addCorners();

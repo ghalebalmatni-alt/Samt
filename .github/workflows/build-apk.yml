@@ -3,6 +3,7 @@ name: Build Samt APK
 on:
   push:
     branches:
+      - main
       - "apk-build/**"
 
 permissions:
@@ -212,6 +213,9 @@ jobs:
               s=s[:pos+1]+'\n    '+permission+s[pos+1:]
               p.write_text(s, encoding="utf-8")
           PY
+
+      - name: Run JavaScript tests
+        run: node test.js index.html
 
       - name: Build debug APK
         run: |
