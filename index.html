@@ -734,9 +734,15 @@ function analyzeQafiyaEnd(aajzText){
   /* الخروج: مدّ بعد هاء وصل متحركة */
   if(i>=2&&'اوىي'.includes(L[i].base)&&bare(L[i])&&L[i-1].base==='ه'&&haraka(L[i-1])&&haraka(L[i-2])){result.khuruj=L[i].base;i--;}
 
-  if(i>=1&&L[i].base==='ه'){
-    if(haraka(L[i-1])){if(!result.khuruj&&ask('ه'))setRawi();else{result.wasl='ه';i--;}}
-    else setRawi();
+  if(i>=0&&L[i].base==='ه'){
+    /* الهاء لا تكون رويًّا إلا إذا سبقها ردف صحيح */
+    const prev=L[i-1],beforePrev=L[i-2];
+    const hasRadfBeforeHaa=!!prev&&bare(prev)&&(
+      prev.base==='ا'||
+      (('وي'.includes(prev.base))&&haraka(beforePrev))
+    );
+    if(hasRadfBeforeHaa)setRawi();
+    else{result.wasl='ه';i--;}
   }else if(i>=1){
     const c=L[i],pv=getVowel(L[i-1]);
     const madd=bare(c)&&!c.marks.includes(SUKUN)&&(c.base==='ا'||c.base==='ى'||(c.base==='و'&&pv==='damma')||(c.base==='ي'&&pv==='kasra'));
@@ -876,7 +882,7 @@ function renderQafiyaCard(qafiya,issues){
     const info=qafiya.uncertaintyInfo;
     const override=rawiOverride.get(qafiya.word);
     if(!override){
-      html+='<div class="qafiya-uncertain"><strong>محتمل:</strong> «'+esc(info.letter)+'» وصل أم روي؟ ';
+      html+='<div class="qafiya-uncertain"><strong>موضع محتمل:</strong> «'+esc(info.letter)+'» — وصل أو روي: ';
       html+='<button class="qafiya-choice" data-word="'+esc(qafiya.word)+'" data-choice="wasl">'+esc(info.letter)+' وصل</button>';
       html+='<button class="qafiya-choice" data-word="'+esc(qafiya.word)+'" data-choice="rawi">'+esc(info.letter)+' روي</button>';
       html+='</div>';
