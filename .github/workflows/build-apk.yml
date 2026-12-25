@@ -201,7 +201,7 @@ jobs:
           if permission not in s:
               s=s.replace('<manifest ', '<manifest ', 1)
               pos=s.find('>')
-              s=s[:pos+1]+'\\n    '+permission+s[pos+1:]
+              s=s[:pos+1]+'\n    '+permission+s[pos+1:]
               p.write_text(s)
           PY
 
