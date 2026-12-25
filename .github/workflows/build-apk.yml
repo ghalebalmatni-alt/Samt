@@ -45,7 +45,7 @@ jobs:
           p = Path("www/index.html")
           s = p.read_text(encoding="utf-8")
           s = s.replace(
-              "@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap');",
+              "@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap');",
               """@font-face{font-family:'Amiri';src:url('./fonts/Amiri-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
           @font-face{font-family:'Amiri';src:url('./fonts/Amiri-Bold.ttf') format('truetype');font-weight:700;font-style:normal;font-display:swap}
           @font-face{font-family:'Aref Ruqaa';src:url('./fonts/ArefRuqaa-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
