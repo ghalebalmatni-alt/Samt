@@ -215,7 +215,6 @@ textarea::placeholder{color:var(--violet)}
   font-family:'Noto Naskh Arabic',serif;font-size:14px}
 .modal-actions{display:flex;gap:8px;margin-top:15px}
 .publish-row{margin-top:10px;text-align:center}
-</style>
 /* ===== وضع الكتابة على بحر ===== */
 .write-page{position:fixed;inset:0;background:var(--bg);z-index:960;overflow-y:auto;
   -webkit-overflow-scrolling:touch;padding:calc(18px + max(24px,env(safe-area-inset-top))) 14px calc(24px + env(safe-area-inset-bottom))}
@@ -236,8 +235,7 @@ textarea::placeholder{color:var(--violet)}
 .write-muted{color:var(--violet);font-size:13px}
 .write-qafiya{border-top:1px solid var(--crimson);margin-top:14px;padding-top:10px}
 @media(max-width:420px){.write-grid{grid-template-columns:1fr}}
-
-</head>
+</style></head>
 <body>
 
 <button id="side-toggle" class="side-toggle" aria-label="القائمة">
@@ -277,7 +275,6 @@ textarea::placeholder{color:var(--violet)}
   </div>
 </aside>
 
-<div id="saved-page" class="page-overlay" style="display:none">
 <div id="write-page" class="write-page" style="display:none">
   <div class="write-content">
     <div class="page-header">
@@ -312,6 +309,7 @@ textarea::placeholder{color:var(--violet)}
   </div>
 </div>
 
+<div id="saved-page" class="page-overlay" style="display:none">
   <div class="page-content">
     <div class="page-header">
       <h2>القصائد المحفوظة</h2>
@@ -1581,7 +1579,7 @@ function renderWriteExercise(){
   const q=analyzeQafiyaEnd(ajz);
   if(q){
     const checks=[
-      ['الروي',$('write-rawi').value,q.rawi,(v,expected)=>!expected||v===expected],
+      ['الروي',$('write-rawi').value,q.rawi,(v,expected)=>!expected||v===expected||(q.hasUncertainty&&q.uncertaintyInfo&&q.uncertaintyInfo.letter===expected)],
       ['الردف',$('write-radf').value,q.radf,(v,expected)=>writePresenceCheck(v,expected)],
       ['التأسيس',$('write-taasis').value,q.taasis,(v,expected)=>writePresenceCheck(v,expected)],
       ['الوصل',$('write-wasl').value,q.wasl,(v,expected)=>writePresenceCheck(v,expected)],
