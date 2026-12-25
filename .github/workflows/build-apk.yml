@@ -127,8 +127,10 @@ jobs:
 
               private void saveImageInternal(PluginCall call) {
                   String base64 = call.getString("base64");
-                  String filename = call.getString("filename", "samt-card.png");
-                  String mimeType = call.getString("mimeType", "image/png");
+                  String filename = call.getString("filename");
+                  if (filename == null || filename.isEmpty()) filename = "samt-card.png";
+                  String mimeType = call.getString("mimeType");
+                  if (mimeType == null || mimeType.isEmpty()) mimeType = "image/png";
                   if (base64 == null || base64.isEmpty()) {
                       call.reject("بيانات الصورة فارغة.");
                       return;
@@ -185,7 +187,9 @@ jobs:
                       intent.putExtra(Intent.EXTRA_STREAM, uri);
                       intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                       intent.setClipData(ClipData.newUri(getContext().getContentResolver(), "Samt image", uri));
-                      getActivity().startActivity(Intent.createChooser(intent, call.getString("title", "مشاركة بطاقة سَمْت")));
+                      String title = call.getString("title");
+                      if (title == null || title.isEmpty()) title = "مشاركة بطاقة سَمْت";
+                      getActivity().startActivity(Intent.createChooser(intent, title));
                       call.resolve();
                   } catch (Exception e) {
                       call.reject("تعذرت مشاركة الصورة.", e);
