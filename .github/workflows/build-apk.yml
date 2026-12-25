@@ -195,17 +195,19 @@ jobs:
           JAVA
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p=Path("android/app/src/main/AndroidManifest.xml")
           s=p.read_text(encoding="utf-8")
           permission='<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
           if permission not in s:
-              s, count = re.subn(r'(<manifest\\b[^>]*>)', r'\\1\\n    '+permission, s, count=1)
-              if count != 1:
+              start=s.find('<manifest')
+              if start < 0:
                   raise SystemExit("Could not locate the Android manifest root element")
+              pos=s.find('>', start)
+              if pos < 0:
+                  raise SystemExit("Malformed Android manifest root element")
+              s=s[:pos+1]+'\\n    '+permission+s[pos+1:]
               p.write_text(s, encoding="utf-8")
-          PY
-      - name: Build debug APK
+          PY      - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
