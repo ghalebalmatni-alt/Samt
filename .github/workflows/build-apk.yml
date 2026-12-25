@@ -26,11 +26,30 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Prepare offline web app
+      - name: Prepare offline web app and bundle Arabic fonts
         run: |
-          mkdir www
+          mkdir -p www/fonts
           cp index.html manifest.webmanifest sw.js www/
           cp -r icons www/
+          curl -L --fail -o www/fonts/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
+          curl -L --fail -o www/fonts/Amiri-Bold.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Bold.ttf
+          curl -L --fail -o 'www/fonts/NotoNaskhArabic[wght].ttf' 'https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf'
+          curl -L --fail -o www/fonts/Amiri-OFL.txt https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/OFL.txt
+          curl -L --fail -o www/fonts/NotoNaskhArabic-OFL.txt https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/OFL.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("www/index.html")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace(
+              "@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap');",
+              """@font-face{font-family:'Amiri';src:url('./fonts/Amiri-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+          @font-face{font-family:'Amiri';src:url('./fonts/Amiri-Bold.ttf') format('truetype');font-weight:700;font-style:normal;font-display:swap}
+          @font-face{font-family:'Noto Naskh Arabic';src:url('./fonts/NotoNaskhArabic[wght].ttf') format('truetype');font-weight:400 700;font-style:normal;font-display:swap}"""
+          )
+          if "fonts.googleapis.com" in s:
+              raise SystemExit("Google Fonts import still present; refusing offline build")
+          p.write_text(s, encoding="utf-8")
+          PY
           npm init -y
           npm install @capacitor/core@7.4.3 @capacitor/android@7.4.3
           npm install --save-dev @capacitor/cli@7.4.3
