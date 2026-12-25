@@ -55,6 +55,11 @@ jobs:
           npm install --save-dev @capacitor/cli@7.4.3
           npx cap init "سَمْت" "com.ghalebalmatni.samt" --web-dir=www
           npx cap add android
+          # Generate native Android launcher icons from the project's existing artwork.
+          mkdir -p assets
+          cp icons/android-512.png assets/icon.png
+          npm install --save-dev @capacitor/assets
+          npx capacitor-assets generate --android
           npx cap sync android
 
       - name: Build debug APK
