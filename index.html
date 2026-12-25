@@ -1223,7 +1223,7 @@ function blobToBase64(blob){
   });
 }
 
-async function createPublishImage(sadr,ajz,height,poetName,bahr,rawi){
+async async function createPublishImage(sadr,ajz,height,poetName,bahr,rawi){
   await Promise.all([
     document.fonts.load('700 60px Amiri'),
     document.fonts.load('400 40px Amiri'),
@@ -1304,7 +1304,7 @@ async function savePublishImage(){
   return {uri:null,blob,filename:a.download};
 }
 
-async function runCardAction(button,action){
+async async function runCardAction(button,action){
   const label=button.querySelector('.btn-label');
   const original=label.textContent;button.disabled=true;label.textContent='جارٍ…';
   try{
