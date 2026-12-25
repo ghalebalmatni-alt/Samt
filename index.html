@@ -556,8 +556,25 @@ function wordUnits(L){
 }
 
 function readings(text){
+  const words=parseText(text).map((w,i)=>normalizeWord(w,i===0));
+  // عند الوصل: إذا انتهت الكلمة بحرف مد وبدأت التالية بساكن
+  // (ومن ذلك لام التعريف القمرية أو الحرف الشمسي المشدد)، يُحذف حرف المد.
+  for(let i=1;i<words.length;i++){
+    const prev=words[i-1],next=words[i];
+    if(!prev.length||!next.length)continue;
+    const last=prev[prev.length-1],first=next[0];
+    const madd=('اوي'.includes(last.base)&&!vow(last)&&!last.marks.includes(SHADDA));
+    const startsSakin=first.marks.includes(SUKUN)||first.marks.includes(SHADDA);
+    if(madd&&startsSakin){
+      const before=prev[prev.length-2];
+      if(before&&!vow(before)){
+        before.marks.push(last.base==='ا'?FATHA:last.base==='و'?DAMMA:KASRA);
+      }
+      prev.pop();
+    }
+  }
   const units=[];
-  parseText(text).forEach((w,i)=>units.push(...wordUnits(normalizeWord(w,i===0))));
+  words.forEach(w=>units.push(...wordUnits(w)));
   if(!units.length)return [];
   let list=[{sym:'',map:[],used:[]}];
   units.forEach((u,i)=>{
