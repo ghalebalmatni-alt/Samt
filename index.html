@@ -304,20 +304,12 @@ textarea::placeholder{color:var(--violet)}
       </select>
     </div>
     <div class="modal-field">
-      <label for="card-format">الصيغة</label>
-      <select id="card-format">
-        <option value="png">PNG</option>
-        <option value="jpeg">JPEG</option>
-        <option value="webp">WebP</option>
-        <option value="pdf">PDF</option>
-      </select>
-    </div>
-    <div class="modal-field">
       <label for="poet-name">اسم الشاعر (اختياري)</label>
       <input type="text" id="poet-name" placeholder="اتركه فارغًا أو اكتب اسمك">
     </div>
     <div class="modal-actions">
-      <button class="btn" id="card-go"><span class="btn-label">تنزيل</span></button>
+      <button class="btn" id="card-save"><span class="btn-label">حفظ في الصور</span></button>
+      <button class="btn" id="card-share"><span class="btn-label">مشاركة عبر التطبيقات</span></button>
       <button class="btn" id="card-cancel"><span class="btn-label">إلغاء</span></button>
     </div>
   </div>
@@ -1162,10 +1154,10 @@ function nbImport(file){
 }
 
 /* ============ المرحلة 4: بطاقة النشر ============ */
-let pendingPublish={sadr:'',ajz:''};
+let pendingPublish={sadr:'',ajz:'',bahr:'غير محدد',rawi:'غير محدد'};
 
-function openPublishModal(sadr,ajz){
-  pendingPublish={sadr,ajz};
+function openPublishModal(sadr,ajz,bahr,rawi){
+  pendingPublish={sadr,ajz,bahr:bahr||'غير محدد',rawi:rawi||'غير محدد'};
   $('poet-name').value=loadDefaultPoet();
   $('publish-modal').style.display='flex';
 }
@@ -1222,101 +1214,119 @@ async function exportPDF(canvas){
   });
 }
 
-function downloadBlob(blob,filename){
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;a.download=filename;
-  document.body.appendChild(a);a.click();document.body.removeChild(a);
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
+function blobToBase64(blob){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');
+    reader.onerror=()=>reject(reader.error||new Error('تعذر قراءة الصورة'));
+    reader.readAsDataURL(blob);
+  });
 }
 
-async function publishCard(sadr,ajz,height,poetName,format){
-  try{
-    await Promise.all([
-      document.fonts.load('700 60px Amiri'),
-      document.fonts.load('400 40px Amiri'),
-      document.fonts.load('400 24px "Noto Naskh Arabic"'),
-      document.fonts.load('700 24px "Noto Naskh Arabic"')
-    ]);
-  }catch(e){}
+async function createPublishImage(sadr,ajz,height,poetName,bahr,rawi){
+  await Promise.all([
+    document.fonts.load('700 60px Amiri'),
+    document.fonts.load('400 40px Amiri'),
+    document.fonts.load('400 24px "Noto Naskh Arabic"'),
+    document.fonts.load('700 24px "Noto Naskh Arabic"')
+  ]).catch(()=>{});
 
   const canvas=document.createElement('canvas');
   canvas.width=1080;canvas.height=height;
   const ctx=canvas.getContext('2d');
-
-  ctx.fillStyle='#0D0A14';
-  ctx.fillRect(0,0,1080,height);
+  ctx.fillStyle='#0D0A14';ctx.fillRect(0,0,1080,height);
 
   const M=50;
-  ctx.strokeStyle='#9E1B32';
-  ctx.lineWidth=3;
-  ctx.strokeRect(M,M,1080-M*2,height-M*2);
-
+  ctx.strokeStyle='#9E1B32';ctx.lineWidth=3;ctx.strokeRect(M,M,1080-M*2,height-M*2);
   const p1=new Path2D('M1 23V9H4Q4 4 9 4V1H23');
   const p2=new Path2D('M5 15Q5 5 15 5C10 6 8 9 9 11S12 12 11 9');
   const csize=50,coff=30;
   const drawCorner=(x,y,fx,fy)=>{
-    ctx.save();
-    const cx=x+csize/2,cy=y+csize/2;
-    ctx.translate(cx,cy);
-    if(fx)ctx.scale(-1,1);
-    if(fy)ctx.scale(1,-1);
-    ctx.scale(csize/24,csize/24);
-    ctx.translate(-12,-12);
-    ctx.strokeStyle='#9E1B32';ctx.lineWidth=1.6;
-    ctx.stroke(p1);ctx.stroke(p2);
-    ctx.restore();
+    ctx.save();ctx.translate(x+csize/2,y+csize/2);
+    if(fx)ctx.scale(-1,1);if(fy)ctx.scale(1,-1);
+    ctx.scale(csize/24,csize/24);ctx.translate(-12,-12);
+    ctx.strokeStyle='#9E1B32';ctx.lineWidth=1.6;ctx.stroke(p1);ctx.stroke(p2);ctx.restore();
   };
-  drawCorner(coff,coff,false,false);
-  drawCorner(1080-coff-csize,coff,true,false);
-  drawCorner(coff,height-coff-csize,false,true);
-  drawCorner(1080-coff-csize,height-coff-csize,true,true);
+  drawCorner(coff,coff,false,false);drawCorner(1080-coff-csize,coff,true,false);
+  drawCorner(coff,height-coff-csize,false,true);drawCorner(1080-coff-csize,height-coff-csize,true,true);
 
-  ctx.textAlign='center';
-  ctx.textBaseline='middle';
+  ctx.textAlign='center';ctx.textBaseline='middle';
   try{ctx.direction='rtl';}catch(e){}
+  const topY=height===1920?220:150;
+  const bottomY=height-170;
   ctx.fillStyle='#E6D3B3';
+  ctx.font='700 46px Amiri';
+  const poet=poetName||'شاعر';
+  ctx.fillText(poet,540,topY,{maxWidth:900});
+  ctx.strokeStyle='#8E6FC1';ctx.globalAlpha=.65;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(260,topY+58);ctx.lineTo(820,topY+58);ctx.stroke();ctx.globalAlpha=1;
 
-  const maxW=1080-160;
-  const maxSize=height===1920?110:90;
-  let fontSize=maxSize;
-  for(let s=maxSize;s>=36;s-=2){
-    ctx.font='700 '+s+'px Amiri';
-    const w1=ctx.measureText(sadr).width;
-    const w2=ctx.measureText(ajz).width;
-    if(w1<=maxW&&w2<=maxW){fontSize=s;break;}
-    if(s<=36)fontSize=36;
+  const availableHeight=height===1920?720:470;
+  const centerY=height/2;
+  let fontSize=height===1920?100:78;
+  while(fontSize>34){
+    ctx.font='700 '+fontSize+'px Amiri';
+    if(ctx.measureText(sadr).width<=900&&ctx.measureText(ajz).width<=900)break;
+    fontSize-=2;
   }
-  ctx.font='700 '+fontSize+'px Amiri';
+  ctx.font='700 '+fontSize+'px Amiri';ctx.fillStyle='#E6D3B3';
+  const lineGap=Math.min(fontSize*1.65,availableHeight*.36);
+  ctx.fillText(sadr,540,centerY-lineGap/2,{maxWidth:900});
+  ctx.fillText(ajz,540,centerY+lineGap/2,{maxWidth:900});
 
-  const cy=height/2;
-  const gap=fontSize*1.55;
-  ctx.fillText(sadr,540,cy-gap/2);
-  ctx.fillText(ajz,540,cy+gap/2);
+  ctx.strokeStyle='#9E1B32';ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(170,bottomY-75);ctx.lineTo(910,bottomY-75);ctx.stroke();ctx.globalAlpha=1;
+  ctx.fillStyle='#8E6FC1';ctx.font='700 30px "Noto Naskh Arabic"';
+  ctx.fillText('البحر: '+(bahr||'غير محدد'),540,bottomY-30,{maxWidth:900});
+  ctx.font='400 28px "Noto Naskh Arabic"';
+  ctx.fillText('الروي: '+(rawi||'غير محدد'),540,bottomY+25,{maxWidth:900});
+  ctx.font='400 22px "Noto Naskh Arabic"';ctx.fillStyle='#8E6FC1';
+  ctx.fillText('سَمْت',540,height-75);
+  return new Promise((resolve,reject)=>{
+    canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('تعذر تكوين الصورة')),'image/png');
+  });
+}
 
-  if(poetName){
-    ctx.font='400 28px "Noto Naskh Arabic"';
-    ctx.fillStyle='#8E6FC1';
-    ctx.fillText('— '+poetName+' —',540,cy+gap+100);
+async function savePublishImage(){
+  const height=parseInt($('card-size').value,10)||1080;
+  const poetName=$('poet-name').value.trim()||loadDefaultPoet();
+  if(poetName)saveDefaultPoet(poetName);
+  const blob=await createPublishImage(pendingPublish.sadr,pendingPublish.ajz,height,poetName,pendingPublish.bahr,pendingPublish.rawi);
+  const base64=await blobToBase64(blob);
+  const native=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SamtStorage;
+  if(native&&native.saveImage){
+    const result=await native.saveImage({base64,filename:'samt-'+Date.now()+'.png',mimeType:'image/png'});
+    return {uri:result.uri,blob,filename:result.filename||'samt.png'};
   }
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='samt-'+Date.now()+'.png';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  return {uri:null,blob,filename:a.download};
+}
 
-  ctx.font='400 22px "Noto Naskh Arabic"';
-  ctx.fillStyle='#8E6FC1';
-  ctx.fillText('سَمْت',540,height-70);
-
-  if(format==='pdf'){
-    const pdfBlob=await exportPDF(canvas);
-    downloadBlob(pdfBlob,'samt-card-'+height+'.pdf');
-  }else{
-    const mime={png:'image/png',jpeg:'image/jpeg',webp:'image/webp'}[format]||'image/png';
-    const ext={png:'png',jpeg:'jpg',webp:'webp'}[format]||'png';
-    const quality=format==='png'?undefined:0.92;
-    await new Promise((resolve)=>{
-      canvas.toBlob(blob=>{
-        if(blob)downloadBlob(blob,'samt-card-'+height+'.'+ext);
-        resolve();
-      },mime,quality);
-    });
+async function runCardAction(button,action){
+  const label=button.querySelector('.btn-label');
+  const original=label.textContent;button.disabled=true;label.textContent='جارٍ…';
+  try{
+    const saved=await savePublishImage();
+    if(action==='share'){
+      const native=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SamtStorage;
+      if(native&&native.shareImage&&saved.uri){
+        await native.shareImage({uri:saved.uri,title:'مشاركة بطاقة سَمْت'});
+      }else if(navigator.share&&navigator.canShare){
+        const file=new File([saved.blob],saved.filename,{type:'image/png'});
+        if(navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'بطاقة سَمْت'});
+        else alert('حُفظت الصورة، لكن المشاركة غير مدعومة في هذا المتصفح.');
+      }else alert('حُفظت الصورة. المشاركة متاحة من تطبيق الصور أو الملفات.');
+    }else{
+      alert('تم حفظ البطاقة في مجلد الصور باسم سَمْت.');
+    }
+    $('publish-modal').style.display='none';
+  }catch(e){
+    console.error(e);
+    alert('تعذر حفظ البطاقة. '+(e&&e.message?e.message:'تحقق من مساحة التخزين ثم أعد المحاولة.'));
+  }finally{
+    button.disabled=false;label.textContent=original;
   }
 }
 
@@ -1325,16 +1335,10 @@ function renderBayt(bayt,index,includeQafiya,issues){
   let h='';
   if(index)h+='<div class="sh-header">البيت '+index+'</div>';
 
-  let bahrRes=null;
-  if(bahrOn){
-    bahrRes=searchVerse(readings(bayt.sadr),readings(bayt.ajz));
-    if(bahrRes)h+=header('بحر البيت',bahrRes);
-  }
-
-  if(includeQafiya){
-    const qafiya=analyzeQafiyaEnd(bayt.ajz);
-    if(qafiya)h+=renderQafiyaCard(qafiya,issues||null);
-  }
+  const bahrRes=searchVerse(readings(bayt.sadr),readings(bayt.ajz));
+  const qafiya=analyzeQafiyaEnd(bayt.ajz);
+  if(bahrOn&&bahrRes)h+=header('بحر البيت',bahrRes);
+  if(includeQafiya&&qafiya)h+=renderQafiyaCard(qafiya,issues||null);
 
   if(bahrOn&&bahrRes){
     h+='<div class="sh-header">الصدر</div>'+shatrView(bahrRes.list[0].s1);
@@ -1344,9 +1348,13 @@ function renderBayt(bayt,index,includeQafiya,issues){
     h+=single(readings(bayt.ajz));
   }
 
-  h+='<div class="publish-row"><button class="btn publish-btn" data-sadr="'+
-    esc(bayt.sadr)+'" data-ajz="'+esc(bayt.ajz)+
-    '"><span class="btn-label">بطاقة النشر</span></button></div>';
+  if(viewMode==='bayt'){
+    const bahrName=bahrRes&&bahrRes.list[0]?bahrRes.list[0].bahr+' ('+bahrRes.list[0].type+')':'غير محدد';
+    const rawiName=qafiya&&qafiya.rawi?letterName(qafiya.rawi):'غير محدد';
+    h+='<div class="publish-row"><button class="btn publish-btn" data-sadr="'+
+      esc(bayt.sadr)+'" data-ajz="'+esc(bayt.ajz)+'" data-bahr="'+esc(bahrName)+'" data-rawi="'+esc(rawiName)+
+      '"><span class="btn-label">بطاقة النشر</span></button></div>';
+  }
 
   return h;
 }
@@ -1416,7 +1424,7 @@ function render(){
     });
   });
   document.querySelectorAll('.publish-btn').forEach(b=>{
-    b.addEventListener('click',()=>openPublishModal(b.dataset.sadr,b.dataset.ajz));
+    b.addEventListener('click',()=>openPublishModal(b.dataset.sadr,b.dataset.ajz,b.dataset.bahr,b.dataset.rawi));
   });
 }
 
@@ -1472,18 +1480,8 @@ toggle('bahr-toggle',b=>{bahrOn=!bahrOn;b.classList.toggle('active',bahrOn);});
 $('save-current').addEventListener('click',quickSaveCurrent);
 
 $('card-cancel').addEventListener('click',()=>{$('publish-modal').style.display='none';});
-$('card-go').addEventListener('click',async()=>{
-  const size=parseInt($('card-size').value,10)||1080;
-  const format=$('card-format').value||'png';
-  const poetName=$('poet-name').value.trim();
-  if(poetName)saveDefaultPoet(poetName);
-  $('card-go').querySelector('.btn-label').textContent='جارٍ…';
-  try{
-    await publishCard(pendingPublish.sadr,pendingPublish.ajz,size,poetName,format);
-    $('publish-modal').style.display='none';
-  }catch(e){alert('تعذر إنشاء البطاقة');}
-  $('card-go').querySelector('.btn-label').textContent='تنزيل';
-});
+$('card-save').addEventListener('click',()=>runCardAction($('card-save'),'save'));
+$('card-share').addEventListener('click',()=>runCardAction($('card-share'),'share'));
 
 migrateStorage();
 render();
