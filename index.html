@@ -1257,7 +1257,7 @@ async function createPublishImage(sadr,ajz,height,poetName,bahr,rawi){
   ctx.fillStyle='#E6D3B3';
   ctx.font='700 46px Amiri';
   const poet=poetName||'شاعر';
-  ctx.fillText(poet,540,topY,{maxWidth:900});
+  ctx.fillText(poet,540,topY,900);
   ctx.strokeStyle='#8E6FC1';ctx.globalAlpha=.65;ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(260,topY+58);ctx.lineTo(820,topY+58);ctx.stroke();ctx.globalAlpha=1;
 
@@ -1271,14 +1271,14 @@ async function createPublishImage(sadr,ajz,height,poetName,bahr,rawi){
   }
   ctx.font='700 '+fontSize+'px Amiri';ctx.fillStyle='#E6D3B3';
   const lineGap=Math.min(fontSize*1.65,availableHeight*.36);
-  ctx.fillText(sadr,540,centerY-lineGap/2,{maxWidth:900});
-  ctx.fillText(ajz,540,centerY+lineGap/2,{maxWidth:900});
+  ctx.fillText(sadr,540,centerY-lineGap/2,900);
+  ctx.fillText(ajz,540,centerY+lineGap/2,900);
 
   ctx.strokeStyle='#9E1B32';ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(170,bottomY-75);ctx.lineTo(910,bottomY-75);ctx.stroke();ctx.globalAlpha=1;
   ctx.fillStyle='#8E6FC1';ctx.font='700 30px "Noto Naskh Arabic"';
-  ctx.fillText('البحر: '+(bahr||'غير محدد'),540,bottomY-30,{maxWidth:900});
+  ctx.fillText('البحر: '+(bahr||'غير محدد'),540,bottomY-30,900);
   ctx.font='400 28px "Noto Naskh Arabic"';
-  ctx.fillText('الروي: '+(rawi||'غير محدد'),540,bottomY+25,{maxWidth:900});
+  ctx.fillText('الروي: '+(rawi||'غير محدد'),540,bottomY+25,900);
   ctx.font='400 22px "Noto Naskh Arabic"';ctx.fillStyle='#8E6FC1';
   ctx.fillText('سَمْت',540,height-75);
   return new Promise((resolve,reject)=>{
