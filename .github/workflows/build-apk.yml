@@ -207,7 +207,9 @@ jobs:
                   raise SystemExit("Malformed Android manifest root element")
               s=s[:pos+1]+'\n    '+permission+s[pos+1:]
               p.write_text(s, encoding="utf-8")
-          PY      - name: Build debug APK
+          PY
+
+      - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
