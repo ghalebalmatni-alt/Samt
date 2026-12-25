@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>سَمْت</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0D0A14">
+<link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/ios-180.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg:#0D0A14;
+  --panel:#17111F;
+  --crimson:#9E1B32;
+  --beige:#E6D3B3;
+  --violet:#8E6FC1;
+  --err:#E0566F;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--beige);
+  font-family:'Noto Naskh Arabic',serif;font-size:16px;line-height:1.8}
+header{padding:20px 16px 15px;
+  background:linear-gradient(135deg,var(--panel),var(--bg));
+  border-bottom:2px solid var(--crimson);text-align:center}
+h1{margin:0;font-family:'Amiri',serif;font-size:29px;font-weight:700;color:var(--beige)}
+.sub{font-size:13px;color:var(--violet);margin-top:2px}
+main{padding:18px 13px 45px;max-width:820px;margin:auto}
+textarea#input{width:100%;min-height:105px;resize:vertical;background:var(--panel);
+  color:var(--beige);border:1px solid var(--crimson);border-radius:14px;padding:15px;
+  font-size:22px;line-height:2;font-family:'Amiri',serif;outline:none;transition:.2s}
+textarea#input:focus{border-color:var(--violet)}
+textarea::placeholder{color:var(--violet)}
+
+.side-toggle{position:fixed;top:12px;right:12px;width:42px;height:42px;border-radius:50%;
+  background:var(--panel);border:1px solid var(--crimson);color:var(--beige);
+  cursor:pointer;z-index:800;display:flex;align-items:center;justify-content:center;padding:0}
+.side-toggle:hover{background:var(--crimson)}
+
+.side-panel{position:fixed;top:0;right:0;width:340px;max-width:88vw;height:100vh;
+  background:var(--panel);border-left:2px solid var(--crimson);
+  transform:translateX(100%);transition:transform .3s ease;
+  z-index:900;overflow-y:auto;padding:15px}
+.side-panel.open{transform:translateX(0)}
+.side-header{display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid var(--crimson)}
+.side-title{font-family:'Amiri',serif;font-size:22px;font-weight:700;color:var(--beige)}
+.side-close{background:transparent;border:1px solid var(--crimson);color:var(--beige);
+  border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:18px;line-height:1}
+.side-close:hover{background:var(--crimson)}
+.side-section{margin-bottom:20px}
+.side-section .label{font-size:13px;color:var(--violet);margin-bottom:8px;font-weight:700}
+
+.controls{display:flex;gap:9px;margin-top:10px;flex-wrap:wrap}
+.btn{flex:1;min-width:90px;position:relative;background:var(--panel);color:var(--beige);
+  border:1px solid var(--crimson);border-radius:6px;padding:0;font-size:15px;
+  font-family:'Noto Naskh Arabic',serif;cursor:pointer;outline:none;
+  -webkit-appearance:none;appearance:none;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--violet)}
+.btn:active,.btn.active{background:var(--crimson)}
+.btn .btn-label{position:relative;z-index:2;display:block;padding:10px 4px;
+  text-align:center;font-size:13px}
+.btn .corner{position:absolute;width:14px;height:14px;pointer-events:none;z-index:1}
+.btn .corner.tl{top:0;left:0}
+.btn .corner.tr{top:0;right:0;transform:scaleX(-1)}
+.btn .corner.bl{bottom:0;left:0;transform:scaleY(-1)}
+.btn .corner.br{bottom:0;right:0;transform:scaleX(-1) scaleY(-1)}
+
+.block{background:var(--panel);border:1px solid var(--crimson);border-right:3px solid var(--crimson);
+  border-radius:13px;padding:13px;margin-top:13px;box-shadow:0 5px 18px rgba(0,0,0,.25)}
+.label{font-size:13px;color:var(--violet);margin-bottom:9px;font-weight:700}
+.prosodic{font-family:'Amiri',serif;font-size:24px;line-height:2.2;color:var(--beige);word-break:break-word}
+.prosodic .unk{border-bottom:2px dotted var(--err);color:var(--err)}
+.sym-row{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:19px;
+  letter-spacing:1px;color:var(--violet);word-break:break-all;padding:3px 0}
+.sym-row .seg{background:var(--panel);border:1px solid var(--crimson);border-radius:6px;
+  padding:3px 6px;margin:2px;display:inline-block}
+.sym-row .seg.rest{background:var(--crimson);color:var(--beige)}
+.feet{display:flex;flex-wrap:wrap;gap:9px}
+.foot{background:var(--panel);border:1px solid var(--crimson);border-top:2px solid var(--crimson);
+  border-radius:11px;padding:11px;min-width:145px;flex:1 1 auto;text-align:center}
+.fsym{direction:ltr;font-family:ui-monospace,Consolas,monospace;font-size:15px;
+  color:var(--violet);letter-spacing:1px}
+.fform{font-family:'Amiri',serif;font-size:23px;font-weight:700;margin-top:4px;color:var(--beige)}
+.fvar{font-size:12px;color:var(--violet);margin-top:2px}
+.foot.role-hashw{border-top-color:var(--violet)}
+.foot.role-arud{border-top-color:var(--crimson)}
+.parts{margin-top:12px;padding-top:9px;border-top:1px solid var(--crimson);text-align:right}
+.parts-list{display:flex;flex-wrap:wrap;gap:5px}
+.part{padding:5px 8px;border-radius:7px;background:var(--panel);
+  border:1px solid var(--crimson);min-width:65px;text-align:center}
+.part.watad{border-color:var(--crimson);background:var(--crimson);color:var(--beige)}
+.part.sabab{border-color:var(--violet)}
+.part.fasila{border-color:var(--violet);background:var(--violet);color:var(--bg)}
+.part-name{font-size:11px;color:var(--beige)}
+.part-code{direction:ltr;font-family:monospace;font-size:15px;color:var(--violet)}
+.part.watad .part-code,.part.watad .part-name{color:var(--beige)}
+.part.fasila .part-code,.part.fasila .part-name{color:var(--bg)}
+.cands{display:flex;flex-direction:column;gap:5px;margin-top:7px}
+.cand{font-size:12px;color:var(--beige);background:var(--bg);
+  border:1px solid var(--crimson);border-radius:8px;padding:6px 9px;
+  display:flex;gap:8px;align-items:center;justify-content:space-between}
+.cand .code{direction:ltr;font-family:monospace;color:var(--violet)}
+.cand .nm{color:var(--beige);font-size:16px;font-family:'Amiri',serif;font-weight:700}
+.cand .vr{color:var(--violet);font-size:11px}
+.hint{color:var(--violet);font-size:15px;padding:20px 4px;text-align:center}
+.note{font-size:12px;color:var(--err);margin-top:6px}
+.okmsg{font-size:15px;color:var(--violet);margin-top:12px;text-align:center;font-weight:700}
+.sh-header{font-family:'Amiri',serif;font-size:18px;color:var(--violet);
+  margin:18px 0 4px;text-align:center;border-bottom:1px dashed var(--crimson);padding-bottom:4px}
+.bahr-main{display:flex;justify-content:space-between;align-items:center;
+  gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.bahr-name{font-family:'Amiri',serif;font-size:24px;font-weight:700;color:var(--beige)}
+.bahr-meta{font-size:12px;color:var(--violet)}
+.bahr-comp{font-size:14px;color:var(--beige);margin:6px 0 10px}
+.bahr-comp b{color:var(--violet)}
+.bahr-pattern{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;
+  font-size:14px;color:var(--violet);margin-top:6px;word-break:break-all}
+.rule-tag{display:inline-block;background:var(--panel);border:1px solid var(--crimson);
+  border-radius:6px;padding:2px 7px;font-size:11px;color:var(--violet);margin:2px}
+.rule-tag.used{background:var(--violet);color:var(--bg);border-color:var(--violet)}
+.bahr-verified{border-color:var(--violet);border-right-color:var(--violet)}
+.bahr-verified .label{color:var(--violet)}
+.agree-yes{font-size:13px;color:var(--violet);text-align:center;margin:6px 0 4px;
+  padding:5px 8px;background:var(--panel);border:1px solid var(--violet);
+  border-radius:8px;font-weight:700}
+.agree-no{font-size:13px;color:var(--crimson);text-align:center;margin:6px 0 4px;
+  padding:5px 8px;background:var(--panel);border:1px solid var(--crimson);
+  border-radius:8px;font-weight:700}
+.stats-line{font-size:11px;color:var(--violet);text-align:center;margin:4px 0 8px;
+  direction:rtl;line-height:1.6}
+
+.qafiya-block{border-right-color:var(--violet)}
+.qafiya-block .label{color:var(--violet)}
+.qafiya-elements{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0}
+.qafiya-element{display:flex;gap:6px;align-items:center;padding:6px 8px;
+  background:var(--panel);border:1px solid var(--crimson);border-radius:7px}
+.qafiya-name{font-size:11px;color:var(--violet);font-weight:700;white-space:nowrap}
+.qafiya-val{font-size:15px;color:var(--beige);font-family:'Amiri',serif}
+.qafiya-uncertain{margin:8px 0;padding:8px;background:var(--panel);
+  border:1px dashed var(--violet);border-radius:8px;font-size:13px;color:var(--beige)}
+.qafiya-choice{display:inline-block;margin:2px 4px;padding:3px 10px;
+  background:var(--bg);border:1px solid var(--violet);border-radius:6px;
+  color:var(--beige);cursor:pointer;font-size:13px;
+  font-family:'Noto Naskh Arabic',serif}
+.qafiya-choice:hover{background:var(--violet);color:var(--bg)}
+.qafiya-issues{margin-top:8px}
+.qafiya-issue{padding:6px 10px;margin:4px 0;border-radius:6px;font-size:13px;color:var(--beige)}
+.qafiya-issue.error{background:var(--panel);border:1px solid var(--err);color:var(--err)}
+.qafiya-issue.warning{background:var(--panel);border:1px solid var(--violet);color:var(--violet)}
+.qafiya-ok{color:var(--violet);font-size:13px;text-align:center;padding:6px}
+
+.poem-summary{border-right-color:var(--crimson)}
+.poem-count{font-size:14px;color:var(--beige);margin:6px 0}
+.poem-rawi-sentence{font-size:16px;color:var(--beige);font-family:'Amiri',serif;
+  font-weight:700;padding:8px 10px;background:var(--panel);border:1px solid var(--violet);
+  border-radius:8px;margin:8px 0;text-align:center}
+.poem-luzum{font-size:14px;color:var(--beige);padding:6px 10px;background:var(--panel);
+  border:1px solid var(--crimson);border-radius:8px;margin:6px 0}
+.poem-auto-rawi{font-size:13px;color:var(--beige);padding:6px 10px;background:var(--panel);
+  border:1px solid var(--violet);border-radius:8px;margin:6px 0}
+
+.nb-form{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.nb-form input{flex:1;min-width:100px;background:var(--bg);border:1px solid var(--crimson);
+  border-radius:6px;padding:8px;color:var(--beige);
+  font-family:'Noto Naskh Arabic',serif;font-size:14px}
+.nb-form input:focus{outline:none;border-color:var(--violet)}
+.nb-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.nb-empty{color:var(--violet);font-size:13px;text-align:center;padding:15px}
+.nb-msg{font-size:13px;text-align:center;padding:6px;color:var(--violet)}
+.poet-input{width:100%;background:var(--bg);border:1px solid var(--crimson);
+  border-radius:6px;padding:8px;color:var(--beige);
+  font-family:'Noto Naskh Arabic',serif;font-size:14px}
+.poet-input:focus{outline:none;border-color:var(--violet)}
+
+/* ====== صفحة القصائد المحفوظة ====== */
+.page-overlay{position:fixed;inset:0;background:var(--bg);z-index:950;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 15px}
+.page-content{max-width:820px;margin:0 auto;width:100%}
+.page-header{display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:20px;padding-bottom:10px;border-bottom:2px solid var(--crimson)}
+.page-header h2{margin:0;font-family:'Amiri',serif;font-size:24px;color:var(--beige)}
+.page-section{margin-bottom:20px}
+.saved-form{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.saved-form input{background:var(--panel);border:1px solid var(--crimson);
+  border-radius:6px;padding:10px;color:var(--beige);
+  font-family:'Noto Naskh Arabic',serif;font-size:15px}
+.saved-form input:focus{outline:none;border-color:var(--violet)}
+.saved-form .btn{min-width:auto}
+.saved-item{background:var(--panel);border:1px solid var(--crimson);
+  border-radius:8px;padding:10px;margin:6px 0;
+  display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.saved-info{flex:1;min-width:0}
+.saved-title{font-family:'Amiri',serif;font-weight:700;color:var(--beige);
+  font-size:17px;margin-bottom:4px}
+.saved-meta{font-size:12px;color:var(--violet);line-height:1.6}
+.saved-item-actions{display:flex;gap:6px;flex-shrink:0}
+.saved-item-actions .btn{min-width:auto;flex:0 0 auto}
+.saved-item-actions .btn .btn-label{padding:6px 10px;font-size:12px}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;
+  align-items:center;justify-content:center;z-index:1100;padding:15px}
+.modal-content{background:var(--panel);border:1px solid var(--crimson);
+  border-radius:12px;padding:20px;max-width:100%;width:420px}
+.modal-content h3{margin:0 0 15px;font-family:'Amiri',serif;color:var(--beige);font-size:20px}
+.modal-field{margin-bottom:12px}
+.modal-field label{display:block;font-size:13px;color:var(--violet);margin-bottom:5px}
+.modal-field select,.modal-field input{width:100%;background:var(--bg);
+  border:1px solid var(--crimson);border-radius:6px;padding:8px;color:var(--beige);
+  font-family:'Noto Naskh Arabic',serif;font-size:14px}
+.modal-actions{display:flex;gap:8px;margin-top:15px}
+.publish-row{margin-top:10px;text-align:center}
+</style>
+</head>
+<body>
+
+<button id="side-toggle" class="side-toggle" aria-label="القائمة">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+    <circle cx="12" cy="5" r="2"/>
+    <circle cx="12" cy="12" r="2"/>
+    <circle cx="12" cy="19" r="2"/>
+  </svg>
+</button>
+
+<aside id="side-panel" class="side-panel">
+  <div class="side-header">
+    <div class="side-title">سَمْت</div>
+    <button id="side-close" class="side-close">×</button>
+  </div>
+
+  <div class="side-section">
+    <div class="label">اسم الشاعر</div>
+    <input id="default-poet" class="poet-input" placeholder="اسم الشاعر">
+  </div>
+
+  <div class="side-section">
+    <div class="label">القصائد</div>
+    <button id="open-saved" class="btn"><span class="btn-label">القصائد المحفوظة</span></button>
+  </div>
+
+  <div class="side-section">
+    <div class="label">النسخ الاحتياطي</div>
+    <div class="nb-actions">
+      <button class="btn" id="nb-export"><span class="btn-label">تصدير JSON</span></button>
+      <label class="btn" for="nb-import"><span class="btn-label">استيراد JSON</span><input type="file" id="nb-import" accept=".json" style="display:none"></label>
+    </div>
+  </div>
+</aside>
+
+<div id="saved-page" class="page-overlay" style="display:none">
+  <div class="page-content">
+    <div class="page-header">
+      <h2>القصائد المحفوظة</h2>
+      <button id="saved-close" class="side-close">×</button>
+    </div>
+
+    <div class="page-section">
+      <div class="label">حفظ قصيدة جديدة</div>
+      <div class="saved-form">
+        <input id="sf-title" placeholder="اسم القصيدة">
+        <input id="sf-poet" placeholder="الشاعر">
+        <input id="sf-bahr" placeholder="البحر">
+        <input id="sf-rawi" placeholder="الروي">
+        <button id="sf-save" class="btn"><span class="btn-label">حفظ</span></button>
+      </div>
+    </div>
+
+    <div class="page-section">
+      <div class="label">المحفوظات</div>
+      <div id="saved-list"></div>
+    </div>
+  </div>
+</div>
+
+<header>
+  <h1>سَمْت</h1>
+  <div class="sub">اكتب الشطر مشكولًا ← يظهر التقطيع والبنية العروضية والتفعيلات</div>
+</header>
+<main>
+  <textarea id="input" placeholder="اكتب الشطر مشكولًا… (سطر لكل شطر، أو سطرين لكل بيت في وضع البيت)" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+  <div class="controls">
+    <button class="btn" id="clear"><span class="btn-label">مسح</span></button>
+    <button class="btn" id="mode-toggle"><span class="btn-label">الترميز: / o</span></button>
+    <button class="btn" id="verse-toggle"><span class="btn-label">الوضع: شطر</span></button>
+    <button class="btn active" id="bahr-toggle"><span class="btn-label">البحر المتوقع</span></button>
+    <button class="btn" id="save-current"><span class="btn-label">حفظ</span></button>
+  </div>
+  <div id="result"><div class="hint">اكتب شطرًا مشكولًا للبدء…</div></div>
+</main>
+
+<div id="publish-modal" class="modal-overlay" style="display:none">
+  <div class="modal-content">
+    <h3>بطاقة النشر</h3>
+    <div class="modal-field">
+      <label for="card-size">المقاس</label>
+      <select id="card-size">
+        <option value="1080">1080 × 1080</option>
+        <option value="1920">1080 × 1920</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label for="card-format">الصيغة</label>
+      <select id="card-format">
+        <option value="png">PNG</option>
+        <option value="jpeg">JPEG</option>
+        <option value="webp">WebP</option>
+        <option value="pdf">PDF</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label for="poet-name">اسم الشاعر (اختياري)</label>
+      <input type="text" id="poet-name" placeholder="اتركه فارغًا أو اكتب اسمك">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="card-go"><span class="btn-label">تنزيل</span></button>
+      <button class="btn" id="card-cancel"><span class="btn-label">إلغاء</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ===== المحرك ===== */
+const FATHA='\u064E',DAMMA='\u064F',KASRA='\u0650',FATHATAN='\u064B',DAMMATAN='\u064C',KASRATAN='\u064D',SHADDA='\u0651',SUKUN='\u0652',DAGGER='\u0670';
+const HARAKAT=FATHA+DAMMA+KASRA, TANWIN=FATHATAN+DAMMATAN+KASRATAN, ALL_DIAC=HARAKAT+TANWIN+SHADDA+SUKUN+DAGGER;
+const TV={[FATHATAN]:FATHA,[DAMMATAN]:DAMMA,[KASRATAN]:KASRA};
+const SUN=new Set('تثدذرزسشصضطظلن');
+const vow=l=>l.marks.some(m=>HARAKAT.includes(m));
+const voiced=l=>l.marks.some(m=>(HARAKAT+TANWIN+SHADDA+SUKUN).includes(m));
+const isAlef=l=>l&&(l.base==='ا'||l.base==='\u0671');
+
+function parseText(text){
+  const words=[];let cur=null;
+  for(const ch of text.normalize('NFC')){
+    if(ALL_DIAC.includes(ch)){if(cur)cur[cur.length-1].marks.push(ch);continue;}
+    if(ch==='\u0640')continue;
+    const c=ch.codePointAt(0);
+    if((c>=0x621&&c<=0x64A)||c===0x671){if(!cur){cur=[];words.push(cur);}cur.push({base:ch,marks:[]});}
+    else cur=null;
+  }
+  return words;
+}
+
+const DAGGER_WORDS=[['هذا',0],['هذه',0],['هذان',0],['هذين',0],['هؤلاء',0],['هكذا',0],['ذلك',0],['ذلكم',0],['ذلكما',0],['ذلكن',0],
+  ['لكن',0],['لكنه',0],['لكنها',0],['لكنهم',0],['لكني',0],['لكنني',0],['لكنك',0],['لكنا',0],['اله',1],['إله',1],['الاله',3],['الإله',3],['الرحمن',4],['الله',2],['لله',1],['اللهم',2]];
+function addHiddenLetters(L){
+  const skel=L.map(l=>l.base==='\u0671'?'ا':l.base).join('');
+  for(const pre of ['','و','ف','ب','ك','ل','أ','وب','فب','ول','فل','وك']){
+    if(!skel.startsWith(pre))continue;
+    const rest=skel.slice(pre.length);
+    if(/^(أولئك|أولاء|أولئكم)$/.test(rest)){
+      const i=pre.length; L.splice(i+1,1);
+      if(rest!=='أولاء')L.splice(i+2,0,{base:'ا',marks:[]});
+      return;
+    }
+    const hit=DAGGER_WORDS.find(w=>w[0]===rest);
+    if(hit){const at=pre.length+hit[1];if(!L[at].marks.includes(DAGGER)){if(!vow(L[at]))L[at].marks.push(FATHA);L.splice(at+1,0,{base:'ا',marks:[]});}return;}
+  }
+}
+
+function normalizeWord(letters,isFirst){
+  const L=letters.map(l=>({base:l.base,marks:l.marks.slice()}));
+  addHiddenLetters(L);
+  for(let i=0;i<L.length;i++){
+    const m=L[i].marks,d=m.indexOf(DAGGER);
+    if(d<0)continue;
+    m.splice(d,1);
+    if('ىوا'.includes(L[i].base))continue;
+    if(!vow(L[i]))m.push(FATHA);
+    if(!(L[i+1]&&'اى'.includes(L[i+1].base)))L.splice(i+1,0,{base:'ا',marks:[]});
+  }
+  for(let i=1;i<L.length;i++){
+    if(i!==L.length-1||!'اى'.includes(L[i].base))continue;
+    if(L[i].marks.includes(FATHATAN)){L[i-1].marks=L[i-1].marks.filter(m=>m!==FATHA);L[i-1].marks.push(FATHATAN);L.splice(i,1);}
+    else if(L[i-1].marks.includes(FATHATAN))L.splice(i,1);
+  }
+  let p=0;while(p<2&&L[p]&&'وفبك'.includes(L[p].base)&&vow(L[p]))p++;
+  let art=false;
+  if(isAlef(L[p])&&L[p+1]&&L[p+1].base==='ل'&&!vow(L[p+1])&&!L[p+1].marks.includes(SHADDA)&&L[p+2]){
+    const n=L[p+2];
+    if(SUN.has(n.base)&&(n.marks.includes(SHADDA)||!L[p+1].marks.includes(SUKUN))){
+      if(!n.marks.includes(SHADDA))n.marks.push(SHADDA); L.splice(p+1,1);
+    }else if(!L[p+1].marks.includes(SUKUN))L[p+1].marks.push(SUKUN);
+    art=true;
+    if(p===0&&isFirst){if(!vow(L[0]))L[0].marks.push(FATHA);}else L.splice(p,1);
+  }
+  if(!art&&L[p]&&L[p].base==='ل'&&L[p].marks.includes(KASRA)&&L[p+1]&&L[p+1].base==='ل'&&!vow(L[p+1])&&!L[p+1].marks.includes(SHADDA)&&L[p+2]){
+    const n=L[p+2];
+    if(SUN.has(n.base)&&n.marks.includes(SHADDA))L.splice(p+1,1);
+    else if(!L[p+1].marks.includes(SUKUN))L[p+1].marks.push(SUKUN);
+    art=true;
+  }
+  if(!art){
+    if(isAlef(L[0])&&!vow(L[0])){
+      if(!isFirst)L.splice(0,1);
+      else L[0].marks.push(L[2]&&L[2].marks.includes(DAMMA)?DAMMA:KASRA);
+    }else for(let i=1;i<=2&&i+1<L.length;i++){
+      const pre=L.slice(0,i);
+      if(!pre.every(l=>'وفبكل'.includes(l.base)&&vow(l)))break;
+      const n=L[i+1];
+      if(isAlef(L[i])&&!voiced(L[i])&&(n.marks.includes(SUKUN)||(n.base==='ت'&&n.marks.includes(SHADDA)&&'وف'.includes(L[i-1].base)))){L.splice(i,1);break;}
+    }
+  }
+  return L;
+}
+
+function wordUnits(L){
+  const out=[],push=(s,ch,v,opt)=>out.push({s,ch,v:v||null,opt:opt||null});
+  const ana=/^[وفلب]?أنا$/.test(L.map(l=>l.base).join(''));
+  for(let i=0;i<L.length;i++){
+    const {base,marks}=L[i];
+    const shadda=marks.includes(SHADDA),tan=marks.find(m=>TANWIN.includes(m)),har=marks.find(m=>HARAKAT.includes(m));
+    const v=har||(tan?TV[tan]:null),last=i===L.length-1;
+    if(base==='آ'){push('/','ء',FATHA);push('o','ا');continue;}
+    if(base==='ى'&&!v){push('o','ى');continue;}
+    if(isAlef(L[i])&&!v){
+      if(last&&i>0&&L[i-1].base==='و'&&!voiced(L[i-1]))continue;
+      push('o',base,null,ana&&last?'drop':null);continue;
+    }
+    if('وي'.includes(base)&&!v&&!shadda){push('o',base);continue;}
+    if(shadda)push('o',base);
+    if(tan){push('/',base,v);push('o','ن');}
+    else if(har)push('/',base,v);
+    else if(marks.includes(SUKUN))push('o',base);
+    else push('?',base);
+    if(base==='ه'&&last&&(har===DAMMA||har===KASRA)&&i>0&&vow(L[i-1]))push('o',har===DAMMA?'و':'ي',null,'add');
+  }
+  return out;
+}
+
+function readings(text){
+  const units=[];
+  parseText(text).forEach((w,i)=>units.push(...wordUnits(normalizeWord(w,i===0))));
+  if(!units.length)return [];
+  let list=[{sym:'',map:[],used:[]}];
+  units.forEach((u,i)=>{
+    const next=[];
+    for(const r of list){
+      const take={sym:r.sym+u.s,map:r.map.concat(i),used:r.used};
+      if(!u.opt)next.push(take);
+      else if(list.length>32)next.push(u.opt==='drop'?take:r);
+      else{
+        const note=u.opt==='drop'?'حذف ألف «أنا»':'إشباع الهاء';
+        if(u.opt==='drop')next.push(take,{sym:r.sym,map:r.map,used:r.used.concat(note)});
+        else next.push(r,{...take,used:r.used.concat(note)});
+      }
+    }
+    list=next;
+  });
+  for(const r of list.slice())if(r.sym.endsWith('/'))list.push({sym:r.sym+'o',map:r.map.concat(-1),used:r.used.concat('إشباع آخر الشطر')});
+  list.forEach(r=>r.units=units);
+  return list;
+}
+
+function F(spec){return spec.split(',').map(x=>{const [code,form,ch]=x.trim().split(' ');return {code,form:form.replace(/_/g,' '),ch:(ch||'سالمة').replace(/_/g,' ')};});}
+const FUL=F('//o/o فعولن, //o/ فعولُ قبض');
+const MAF=F('//o/o/o مفاعيلن, //o//o مفاعلن قبض, //o/o/ مفاعيلُ كف');
+const MUS=F('/o/o//o مستفعلن, //o//o مفاعلن خبن, /o///o مفتعلن طي, ////o فعلتن خبل');
+const FAI=F('/o//o فاعلن, ///o فعلن خبن');
+const FAT=F('/o//o/o فاعلاتن, ///o/o فعلاتن خبن, /o//o/ فاعلاتُ كف, ///o/ فعلاتُ شكل');
+const MFT=F('//o///o مفاعلتن, //o/o/o مفاعيلن عصب, //o//o مفاعلن عقل, //o/o/ مفاعيلُ نقص');
+const MTF=F('///o//o متفاعلن, /o/o//o مستفعلن إضمار, //o//o مفاعلن وقص, /o///o مفتعلن خزل');
+const MFU=F('/o//o/ فاعلاتُ طي, /o/o/o/ مفعولاتُ, //o/o/ مفاعيلُ خبن, ///o/ فعلاتُ خبل');
+const MTD=F('/o//o فاعلن, ///o فعلن خبن, /o/o فعلن قطع');
+const FAT2=F('/o//o/o فاعلاتن, ///o/o فعلاتن خبن');
+const KHM=F('/o/o//o مستفع_لن, //o//o مفاعلن خبن');
+const c=F;
+const METERS=[
+ ['الطويل','تام',[FUL,MAF,FUL],[[c('//o//o مفاعلن قبض'),[c('//o/o/o مفاعيلن'),c('//o//o مفاعلن قبض'),c('//o/o فعولن حذف')]]]],
+ ['المديد','مجزوء',[FAT,FAI],[[FAT2,[FAT2]],[c('/o//o فاعلن حذف'),[c('/o//oo فاعلانْ قصر'),c('/o//o فاعلن حذف'),c('/o/o فعلن بتر')]],[c('///o فعلن خبن_وحذف'),[c('///o فعلن خبن_وحذف'),c('/o/o فعلن بتر')]]]],
+ ['البسيط','تام',[MUS,FAI,MUS],[[c('///o فعلن خبن'),[c('///o فعلن خبن'),c('/o/o فعلن قطع')]]]],
+ ['البسيط','مجزوء',[MUS,FAI],[[MUS,[c('/o/o//oo مستفعلانْ تذييل, //o//oo مفاعلانْ خبن_وتذييل, /o///oo مفتعلانْ طي_وتذييل'),MUS,c('/o/o/o مفعولن قطع')]],[c('/o/o/o مفعولن قطع'),[c('/o/o/o مفعولن قطع')]]]],
+ ['البسيط','مخلّع',[MUS,FAI],[[c('//o/o فعولن خبن_وقطع'),[c('//o/o فعولن خبن_وقطع')]]]],
+ ['الوافر','تام',[MFT,MFT],[[c('//o/o فعولن قطف'),[c('//o/o فعولن قطف')]]]],
+ ['الوافر','مجزوء',[MFT],[[MFT.slice(0,2),[MFT.slice(0,1),MFT.slice(1,2)]]]],
+ ['الكامل','تام',[MTF,MTF],[[MTF,[MTF,c('///o/o فعلاتن قطع, /o/o/o مفعولن قطع_وإضمار'),c('/o/o فعلن حذذ_وإضمار')]],[c('///o فعلن حذذ'),[c('///o فعلن حذذ'),c('/o/o فعلن حذذ_وإضمار')]]]],
+ ['الكامل','مجزوء',[MTF],[[MTF,[c('///o//o/o متفاعلاتن ترفيل, /o/o//o/o مستفعلاتن ترفيل_وإضمار'),c('///o//oo متفاعلانْ تذييل, /o/o//oo مستفعلانْ تذييل_وإضمار'),MTF,c('///o/o فعلاتن قطع, /o/o/o مفعولن قطع_وإضمار')]]]],
+ ['الهزج','مجزوء',[MAF],[[MAF,[c('//o/o/o مفاعيلن'),c('//o/o فعولن حذف')]]]],
+ ['الرجز','تام',[MUS,MUS],[[MUS,[MUS,c('/o/o/o مفعولن قطع, //o/o فعولن خبن_وقطع')]]]],
+ ['الرجز','مجزوء',[MUS],[[MUS,[MUS]]]],
+ ['الرجز','مشطور',[MUS,MUS],[[MUS.concat(c('/o/o/o مفعولن قطع, //o/o فعولن خبن_وقطع')),[]]]],
+ ['الرجز','منهوك',[MUS],[[MUS,[]]]],
+ ['الرمل','تام',[FAT,FAT],[[c('/o//o فاعلن حذف, ///o فعلن خبن_وحذف'),[FAT2,c('/o//oo فاعلانْ قصر, ///oo فعلانْ خبن_وقصر'),c('/o//o فاعلن حذف, ///o فعلن خبن_وحذف')]]]],
+ ['الرمل','مجزوء',[FAT],[[FAT2,[c('/o//o/oo فاعلاتانْ تسبيغ, ///o/oo فعلاتانْ خبن_وتسبيغ'),FAT2,c('/o//o فاعلن حذف, ///o فعلن خبن_وحذف')]]]],
+ ['السريع','تام',[MUS,MUS],[[c('/o//o فاعلن طي_وكسف'),[c('/o//oo فاعلانْ طي_ووقف'),c('/o//o فاعلن طي_وكسف'),c('/o/o فعلن صلم')]],[c('///o فعلن خبل_وكسف'),[c('///o فعلن خبل_وكسف'),c('/o/o فعلن صلم')]]]],
+ ['المنسرح','تام',[MUS,MFU],[[c('/o///o مفتعلن طي, /o/o//o مستفعلن'),[c('/o///o مفتعلن طي'),c('/o/o/o مفعولن قطع')]]]],
+ ['الخفيف','تام',[FAT,KHM],[[FAT2,[FAT2.concat(c('/o/o/o مفعولن تشعيث')),c('/o//o فاعلن حذف, ///o فعلن خبن_وحذف')]],[c('/o//o فاعلن حذف, ///o فعلن خبن_وحذف'),[c('/o//o فاعلن حذف, ///o فعلن خبن_وحذف')]]]],
+ ['الخفيف','مجزوء',[FAT],[[KHM,[KHM,c('//o/o فعولن خبن_وقصر')]]]],
+ ['المضارع','مجزوء',[MAF.slice(1)],[[c('/o//o/o فاع_لاتن'),[c('/o//o/o فاع_لاتن')]]]],
+ ['المقتضب','مجزوء',[MFU.slice(0,1).concat(MFU.slice(2,3))],[[c('/o///o مفتعلن طي'),[c('/o///o مفتعلن طي')]]]],
+ ['المجتث','مجزوء',[KHM],[[FAT2,[FAT2.concat(c('/o/o/o مفعولن تشعيث'))]]]],
+ ['المتقارب','تام',[FUL,FUL,FUL],[[c('//o/o فعولن, //o/ فعولُ قبض, //o فعل حذف'),[c('//o/o فعولن'),c('//oo فعولْ قصر'),c('//o فعل حذف'),c('/o فع بتر')]]]],
+ ['المتقارب','مجزوء',[FUL,FUL],[[c('//o فعل حذف'),[c('//o فعل حذف'),c('/o فع بتر')]]]],
+ ['المتدارك','تام',[MTD,MTD,MTD],[[MTD,[MTD,c('/o//oo فاعلانْ تذييل')]]]],
+ ['المتدارك','مجزوء',[MTD,MTD],[[MTD,[MTD,c('/o//oo فاعلانْ تذييل'),c('///o/o فعلاتن خبن_وترفيل')]]]]
+];
+
+let PATTERNS=null;
+function buildPatterns(){
+  if(PATTERNS)return PATTERNS;
+  PATTERNS=[];const seen=new Set();
+  METERS.forEach(([bahr,type,hashw,ends],m)=>{
+    const first=hashw[0].concat(hashw[0].filter(f=>f.code.startsWith('//')&&/^(فعولن|مفاعيلن|مفاعلتن)$/.test(f.form)).map(f=>({code:f.code.slice(1),form:f.form,ch:'خرم'})));
+    const add=(end,pos,pair)=>{
+      let acc=[{code:'',feet:[],z:0}];
+      [pos==='ضرب'?hashw[0]:first,...hashw.slice(1),end].forEach((opts,pi)=>{
+        const next=[];
+        for(const a of acc)opts.forEach((f,k)=>next.push({code:a.code+f.code,feet:a.feet.concat(f),z:a.z+(f.ch==='سالمة'?0:1)+(f.ch==='خرم'?3:0)}));
+        acc=next;
+      });
+      for(const a of acc){const key=[m,pair,pos,a.code].join();if(!seen.has(key)){seen.add(key);PATTERNS.push({...a,bahr,type,pos,pair:m+':'+pair});}}
+    };
+    ends.forEach(([arud,darbs],ai)=>{
+      if(!darbs.length){add(arud,'شطر',ai);return;}
+      add(arud,'عروض',ai);
+      darbs.forEach(d=>{add(d,'ضرب',ai);add(d,'تصريع',ai);});
+    });
+  });
+  return PATTERNS;
+}
+
+function distance(a,b,k){
+  if(Math.abs(a.length-b.length)>k)return k+1;
+  let row=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const next=[i];let min=i;
+    for(let j=1;j<=b.length;j++){
+      const v=Math.min(row[j]+1,next[j-1]+1,row[j-1]+(a[i-1]==='?'||a[i-1]===b[j-1]?0:1));
+      next.push(v);if(v<min)min=v;
+    }
+    if(min>k)return k+1;
+    row=next;
+  }
+  return row[b.length];
+}
+function bestFor(reads,p,k){
+  let best=null;
+  for(const r of reads){const d=distance(r.sym,p.code,k);if(d<=k&&(!best||d<best.d||(d===best.d&&r.used.length<best.r.used.length)))best={d,r,p};}
+  return best;
+}
+const rank=(a,b)=>a.d-b.d||a.z-b.z;
+
+function searchShatr(reads){
+  const all=buildPatterns();let compared=0;
+  for(let k=0;k<=64;k=k?k*2:1){
+    const by=new Map();
+    for(const p of all){
+      if(!reads.some(r=>Math.abs(r.sym.length-p.code.length)<=k))continue;
+      compared++;
+      const h=bestFor(reads,p,k);if(!h)continue;
+      const item={...h,z:p.z+(p.pos==='تصريع'?0.5:0),bahr:p.bahr,type:p.type},key=p.bahr+p.type,old=by.get(key);
+      if(!old||rank(item,old)<0)by.set(key,item);
+    }
+    if(by.size)return {list:[...by.values()].sort(rank),k,compared,total:all.length};
+  }
+  return null;
+}
+function searchVerse(reads1,reads2){
+  const all=buildPatterns();let compared=0;
+  for(let k=0;k<=64;k=k?k*2:1){
+    const sadr=new Map(),ajz=new Map();
+    const put=(map,key,h)=>{const o=map.get(key);if(!o||rank(h,o)<0)map.set(key,h);};
+    for(const p of all){
+      if(p.pos==='شطر')continue;
+      const reads=p.pos==='ضرب'?reads2:reads1;
+      compared++;
+      const h=bestFor(reads,p,k);if(!h)continue;
+      h.z=p.z;
+      put(p.pos==='ضرب'?ajz:sadr,p.pair,h);
+      if(p.pos==='تصريع'){const h2=bestFor(reads2,p,k);if(h2){h2.z=p.z;put(ajz,p.pair,h2);}}
+    }
+    const by=new Map();
+    for(const [pair,a] of sadr){
+      const b=ajz.get(pair);if(!b||a.d+b.d>k)continue;
+      put(by,a.p.bahr+a.p.type,{d:a.d+b.d,z:a.z+b.z,bahr:a.p.bahr,type:a.p.type,s1:a,s2:b});
+    }
+    if(by.size)return {list:[...by.values()].sort(rank),k,compared,total:all.length};
+  }
+  return null;
+}
+
+function align(sym,feet){
+  const pat=feet.map(f=>f.code).join(''),n=sym.length,m=pat.length;
+  const D=Array.from({length:n+1},(_,i)=>Array.from({length:m+1},(_,j)=>i?(j?0:i):j));
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(sym[i-1]==='?'||sym[i-1]===pat[j-1]?0:1));
+  const owner=[];feet.forEach((f,fi)=>{for(let x=0;x<f.code.length;x++)owner.push(fi);});
+  const got=feet.map(()=>''),badFoot=new Set(),badSym=new Set();
+  let i=n,j=m;
+  while(i||j){
+    const same=i&&j&&(sym[i-1]==='?'||sym[i-1]===pat[j-1]);
+    if(i&&j&&D[i][j]===D[i-1][j-1]+(same?0:1)){const f=owner[j-1];got[f]=sym[i-1]+got[f];if(!same){badFoot.add(f);badSym.add(i-1);}i--;j--;}
+    else if(i&&D[i][j]===D[i-1][j]+1){const f=owner[Math.max(0,j-1)];got[f]=sym[i-1]+got[f];badFoot.add(f);badSym.add(i-1);i--;}
+    else{badFoot.add(owner[j-1]);badSym.add(Math.min(i,n-1));j--;}
+  }
+  return {got,badFoot,badSym};
+}
+
+function completions(reads){
+  const out=new Map();
+  for(const p of buildPatterns())for(const r of reads){
+    if(r.sym.length>=p.code.length)continue;
+    if([...r.sym].every((x,i)=>x==='?'||x===p.code[i])&&!out.has(p.bahr+p.type))out.set(p.bahr+p.type,{p,rest:p.code.slice(r.sym.length)});
+  }
+  return [...out.values()];
+}
+/* ===== العرض ===== */
+let syllabicMode=false;
+let viewMode='shatr';
+let bahrOn=true;
+const $=id=>document.getElementById(id),inputEl=$('input'),resultEl=$('result');
+
+function addCorners(){
+  const NS='http://www.w3.org/2000/svg';
+  const mkPath=d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);
+    p.setAttribute('fill','none');p.setAttribute('stroke','#9E1B32');p.setAttribute('stroke-width','1.4');return p;};
+  document.querySelectorAll('.btn').forEach(b=>{
+    if(b.querySelector('.corner'))return;
+    ['tl','tr','bl','br'].forEach(cn=>{
+      const s=document.createElementNS(NS,'svg');
+      s.setAttribute('class','corner '+cn);
+      s.setAttribute('viewBox','0 0 24 24');
+      s.setAttribute('aria-hidden','true');
+      s.appendChild(mkPath('M1 23V9H4Q4 4 9 4V1H23'));
+      s.appendChild(mkPath('M5 15Q5 5 15 5C10 6 8 9 9 11S12 12 11 9'));
+      b.insertBefore(s,b.firstChild);
+    });
+  });
+}
+addCorners();
+
+const esc=s=>String(s).replace(/[&<>]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[x]));
+function fmt(code){
+  if(!syllabicMode)return code.replace(/\?/g,'؟');
+  return code.replace(/\/o|\/|o|\?/g,t=>({'/o':'–','/':'ب','o':'ه','?':'؟'}[t]));
+}
+const block=(label,body,cls)=>'<div class="block '+(cls||'')+'"><div class="label">'+label+'</div>'+body+'</div>';
+const PARTS=[['////o','فاصلة كبرى','fasila'],['///o','فاصلة صغرى','fasila'],['//o','وتد مجموع','watad'],['/o/','وتد مفروق','watad'],['/o','سبب خفيف','sabab'],['//','سبب ثقيل','sabab']];
+function parts(code){
+  const memo={};
+  const go=i=>{
+    if(i>=code.length)return {n:0,list:[]};
+    if(memo[i])return memo[i];
+    let best={n:go(i+1).n,list:[[code[i],'زائد','other'],...go(i+1).list]};
+    for(const p of PARTS)if(code.startsWith(p[0],i)){const r=go(i+p[0].length);if(p[0].length+r.n>best.n)best={n:p[0].length+r.n,list:[p,...r.list]};}
+    return memo[i]=best;
+  };
+  return '<div class="parts"><div class="parts-list">'+go(0).list.map(p=>'<div class="part '+p[2]+'"><div class="part-name">'+p[1]+'</div><div class="part-code" dir="ltr">'+fmt(p[0])+'</div></div>').join('')+'</div></div>';
+}
+function writing(reading,bad){
+  const badUnits=new Set([...bad].map(i=>reading.map[i]));
+  const kept=new Set(reading.map);
+  return '<div class="prosodic">'+reading.units.map((u,i)=>{
+    if(u.opt&&!kept.has(i))return '';
+    const v=u.s==='o'?SUKUN:(u.v||'');
+    return '<span class="'+(u.s==='?'||badUnits.has(i)?'unk':'')+'">'+u.ch+v+'</span>';
+  }).join('')+'</div>';
+}
+function shatrView(hit){
+  const {r,p}=hit,a=align(r.sym,p.feet);
+  let h=block('الكتابة العروضية',writing(r,a.badSym)+'<div class="sym-row" dir="ltr">'+fmt(r.sym)+'</div>'+
+    (a.badSym.size?'<div class="note">الخط الأحمر: موضع مخالفة الوزن</div>':''));
+  h+=block('التفعيلات على قالب البحر','<div class="feet">'+p.feet.map((f,i)=>{
+    const end=i===p.feet.length-1,role=end?(p.pos==='تصريع'?'ضرب (تصريع)':p.pos==='شطر'?'ضرب':p.pos):'حشو';
+    const bad=a.badFoot.has(i);
+    return '<div class="foot '+(end?'role-arud':'role-hashw')+'"'+(bad?' style="border-color:var(--err)"':'')+'>'+
+      '<div class="fsym" dir="ltr">'+fmt(f.code)+'</div><div class="fform">'+esc(f.form)+'</div>'+
+      '<div class="fvar">'+role+' · '+esc(f.ch)+'</div>'+
+      (bad?'<div class="note">المقروء: <span dir="ltr">'+(fmt(a.got[i])||'∅')+'</span></div>':'')+parts(f.code)+'</div>';
+  }).join('')+'</div>');
+  if(r.used.length)h+=block('القواعد المطبقة',r.used.map(x=>'<span class="rule-tag used">'+x+'</span>').join(' '));
+  return h;
+}
+function header(title,res){
+  const best=res.list[0];
+  let h='<div class="bahr-main"><div class="bahr-name">'+best.bahr+' <span class="bahr-meta">('+best.type+')</span></div></div>';
+  h+=best.d===0?'<div class="agree-yes">✓ مطابق للوزن</div>':'<div class="agree-no">⚠ أقرب وزن، وبينه وبين المقروء '+best.d+' من المواضع</div>';
+  h+='<div class="stats-line">بحث المضاعفة: وقف عند سماحية '+res.k+' · '+res.compared+' مقارنة</div>';
+  const ties=res.list.slice(1,4);
+  if(ties.length)h+='<div class="cands">'+ties.map(x=>'<div class="cand"><span class="nm">'+x.bahr+' ('+x.type+')</span><span class="vr">أخطاء '+x.d+'</span></div>').join('')+'</div>';
+  return block(title,h,'bahr-verified');
+}
+function single(reads){
+  const res=searchShatr(reads);if(!res)return '<div class="hint">تعذّر التعرف على الوزن</div>';
+  let h='';
+  if(res.list[0].d){
+    const c=completions(reads);
+    if(c.length)h+=block('إن كان الشطر لم يكتمل','<div class="cands">'+c.slice(0,6).map(x=>'<div class="cand"><span class="nm">'+x.p.bahr+' ('+x.p.type+')</span><span class="code" dir="ltr">'+fmt(x.rest)+'</span></div>').join('')+'</div>');
+  }
+  if(!bahrOn)return block('الكتابة العروضية',writing(res.list[0].r,[])+'<div class="sym-row" dir="ltr">'+fmt(res.list[0].r.sym)+'</div>');
+  return h+header('البحر',res)+shatrView(res.list[0]);
+}
+
+/* ============ المرحلة 2: القافية ============ */
+const rawiOverride=new Map();
+
+const isSakin=(l)=>{
+  if(!l||!l.marks)return false;
+  if(l.marks.includes(SUKUN))return true;
+  if('اوىي'.includes(l.base)){
+    return !l.marks.some(m=>HARAKAT.includes(m)||TANWIN.includes(m)||m===SHADDA);
+  }
+  return false;
+};
+
+function analyzeQafiyaEnd(aajzText){
+  if(!aajzText)return null;
+  const words=parseText(aajzText);
+  if(!words.length)return null;
+  const rawWord=words[words.length-1];
+  const L=rawWord.map(l=>({base:l.base,marks:l.marks.slice()}));
+  if(!L.length)return null;
+
+  const getVowel=l=>{
+    if(!l||!l.marks)return null;
+    if(l.marks.includes(FATHA)||l.marks.includes(FATHATAN))return 'fatha';
+    if(l.marks.includes(DAMMA)||l.marks.includes(DAMMATAN))return 'damma';
+    if(l.marks.includes(KASRA)||l.marks.includes(KASRATAN))return 'kasra';
+    if(l.marks.includes(SUKUN))return 'sukun';
+    return null;
+  };
+
+  const wordKey=L.map(l=>l.base).join('');
+  const override=rawiOverride.get(wordKey);
+
+  const result={rawi:null,rawiVowel:null,wasl:null,khuruj:null,radf:null,taasis:null,dakhil:null,
+    word:wordKey,rawiIdx:null,hasUncertainty:false,uncertaintyInfo:null};
+
+  let i=L.length-1;
+  const haraka=l=>!!l&&['fatha','damma','kasra'].includes(getVowel(l));
+  const bare=l=>!!l&&!l.marks.some(m=>HARAKAT.includes(m)||TANWIN.includes(m)||m===SHADDA);
+  const ask=letter=>{result.hasUncertainty=true;result.uncertaintyInfo={type:'wasl',letter,position:i};return override==='rawi';};
+  const setRawi=()=>{result.rawi=L[i].base;result.rawiVowel=getVowel(L[i]);result.rawiIdx=i;i--;};
+
+  /* ألف التفريق لا تُعدّ */
+  if(i>=2&&L[i].base==='ا'&&bare(L[i])&&L[i-1].base==='و'&&bare(L[i-1]))i--;
+  /* الخروج: مدّ بعد هاء وصل متحركة */
+  if(i>=2&&'اوىي'.includes(L[i].base)&&bare(L[i])&&L[i-1].base==='ه'&&haraka(L[i-1])&&haraka(L[i-2])){result.khuruj=L[i].base;i--;}
+
+  if(i>=1&&L[i].base==='ه'){
+    if(haraka(L[i-1])){if(!result.khuruj&&ask('ه'))setRawi();else{result.wasl='ه';i--;}}
+    else setRawi();
+  }else if(i>=1){
+    const c=L[i],pv=getVowel(L[i-1]);
+    const madd=bare(c)&&!c.marks.includes(SUKUN)&&(c.base==='ا'||c.base==='ى'||(c.base==='و'&&pv==='damma')||(c.base==='ي'&&pv==='kasra'));
+    /* الألف المقصورة والواو والياء: وصل، ولك أن تختارها رويًّا */
+    if(madd){if(c.base!=='ا'&&ask(c.base))setRawi();else{result.wasl=c.base;i--;}}
+  }
+  if(!result.rawi&&i>=0)setRawi();
+
+  /* الردف: ألف، أو واو وياء ساكنة (مدًّا أو لينًا) */
+  if(result.rawi&&i>=0){
+    const prev=L[i];
+    if(bare(prev)&&(prev.base==='ا'||('وي'.includes(prev.base)&&haraka(L[i-1])))){result.radf=prev.base;i--;}
+  }
+  if(result.rawi&&!result.radf&&i>=1){
+    const dakhil=L[i],alif=L[i-1];
+    if(alif.base==='ا'&&bare(alif)&&haraka(dakhil)){result.taasis='ا';result.dakhil=dakhil.base;}
+  }
+  return result;
+}
+
+function compareQafiyas(qafiyas){
+  const issues=[];
+  const valid=qafiyas.filter(q=>q&&q.rawi);
+  if(valid.length<2)return issues;
+  const rawiSet=new Set(),vowelSet=new Set(),radfSet=new Set(),taasisSet=new Set();
+  for(const q of valid){
+    rawiSet.add(q.rawi);
+    if(q.rawiVowel&&q.rawiVowel!=='sukun')vowelSet.add(q.rawiVowel);
+    if(q.radf)radfSet.add(q.radf);
+    taasisSet.add(q.taasis?'yes':'no');
+  }
+  if(rawiSet.size>1)issues.push({type:'اختلاف الروي',detail:'الروي مختلف: '+[...rawiSet].join(' / '),severity:'error'});
+  if(vowelSet.has('damma')&&vowelSet.has('kasra'))issues.push({type:'الإقواء',detail:'اختلاف المجرى بين الضم والكسر',severity:'error'});
+  if(vowelSet.has('fatha')&&(vowelSet.has('damma')||vowelSet.has('kasra')))issues.push({type:'الإصراف',detail:'اختلاف المجرى بالفتح مع غيره',severity:'error'});
+  if(radfSet.size&&valid.some(q=>!q.radf))issues.push({type:'سناد الردف',detail:'الردف موجود في بعض الأبيات ومفقود في غيرها',severity:'error'});
+  if(radfSet.size>1){
+    const arr=[...radfSet];
+    const isWawYa=arr.every(r=>r==='و'||r==='ي');
+    issues.push({type:'سناد الردف',detail:isWawYa?'تعاقب الواو والياء ردفًا (جائز عند بعضهم)':'الردف مختلف: '+arr.join(' / '),severity:isWawYa?'warning':'error'});
+  }
+  if(taasisSet.size>1)issues.push({type:'سناد التأسيس',detail:'التأسيس موجود في بعض الأبيات ومفقود في غيرها',severity:'error'});
+  for(let i=0;i<valid.length;i++){
+    for(let j=i+1;j<Math.min(valid.length,i+8);j++){
+      if(valid[i].word===valid[j].word){
+        issues.push({type:'الإيطاء (محتمل)',detail:'تكرار «'+valid[i].word+'» بين البيتين '+(i+1)+' و'+(j+1),severity:'warning'});
+      }
+    }
+  }
+  return issues;
+}
+
+const LETTER_NAMES={
+  'ا':'الألف','ب':'الباء','ت':'التاء','ث':'الثاء','ج':'الجيم','ح':'الحاء','خ':'الخاء',
+  'د':'الدال','ذ':'الذال','ر':'الراء','ز':'الزاي','س':'السين','ش':'الشين','ص':'الصاد',
+  'ض':'الضاد','ط':'الطاء','ظ':'الظاء','ع':'العين','غ':'الغين','ف':'الفاء','ق':'القاف',
+  'ك':'الكاف','ل':'اللام','م':'الميم','ن':'النون','ه':'الهاء','و':'الواو','ي':'الياء',
+  'ى':'الألف المقصورة','ء':'الهمزة'
+};
+function letterName(ch){return LETTER_NAMES[ch]||ch;}
+
+function detectAutoRawi(qafiyas){
+  const counts={};
+  for(const q of qafiyas){
+    if(q&&q.rawi)counts[q.rawi]=(counts[q.rawi]||0)+1;
+  }
+  let best=null,bestCount=0;
+  for(const [letter,count] of Object.entries(counts)){
+    if(count>bestCount){best=letter;bestCount=count;}
+  }
+  if(!best)return null;
+  return {letter:best,count:bestCount,total:qafiyas.length};
+}
+
+function checkTaasisAny(qafiyas){
+  const valid=qafiyas.filter(q=>q&&q.rawi);
+  if(!valid.length)return null;
+  const withTaasis=valid.filter(q=>q.taasis);
+  if(!withTaasis.length)return null;
+  return {
+    present:true,
+    all:withTaasis.length===valid.length,
+    count:withTaasis.length,
+    total:valid.length
+  };
+}
+
+function checkMaqsurah(qafiyas){
+  if(qafiyas.length<2)return null;
+  let allAlif=true;
+  const beforeLetters=new Set();
+  for(const q of qafiyas){
+    if(!q||!q.word)return null;
+    const w=q.word;
+    const last=w[w.length-1];
+    if(last!=='ا'&&last!=='ى'){allAlif=false;break;}
+    if(w.length>=2)beforeLetters.add(w[w.length-2]);
+  }
+  if(allAlif&&beforeLetters.size>1)return {rawi:'ا'};
+  return null;
+}
+
+function checkLuzum(qafiyas){
+  const v=qafiyas.filter(q=>q&&q.rawi&&q.rawiIdx!=null);
+  if(v.length<2||new Set(v.map(q=>q.rawi)).size>1)return null;
+  /* ما قبل الروي، أو ما قبل الردف؛ فالردف والتأسيس واجبان وليسا لزومًا */
+  const found=[];
+  for(let k=1;;k++){
+    const at=v.map(q=>q.rawiIdx-(q.radf?1:0)-k);
+    if(at.some(i=>i<0))break;
+    const set=new Set(v.map((q,n)=>q.word[at[n]]));
+    if(set.size>1||(v.some(q=>q.taasis)&&set.has('ا')))break;
+    found.unshift([...set][0]);
+  }
+  return found.length?{letter:found.join('، ')}:null;
+}
+
+function renderQafiyaCard(qafiya,issues){
+  if(!qafiya)return '';
+  const harakaName={fatha:'الفتح',damma:'الضم',kasra:'الكسر',sukun:'مقيد (ساكن)'};
+  const majraText=qafiya.rawiVowel?(harakaName[qafiya.rawiVowel]||qafiya.rawiVowel):'غير محدد';
+  let html='<div class="block qafiya-block"><div class="label">القافية</div>';
+  html+='<div class="qafiya-elements">';
+  const items=[
+    ['الروي',qafiya.rawi||'غير محدد'],
+    ['المجرى',majraText],
+    ['الوصل',qafiya.wasl||'—'],
+    ['الخروج',qafiya.khuruj||'—'],
+    ['الردف',qafiya.radf||'—'],
+    ['التأسيس',qafiya.taasis||'—'],
+    ['الدخيل',qafiya.dakhil||'—']
+  ];
+  for(const [name,val] of items){
+    html+='<div class="qafiya-element"><span class="qafiya-name">'+esc(name)+'</span><span class="qafiya-val">'+esc(val)+'</span></div>';
+  }
+  html+='</div>';
+  if(qafiya.hasUncertainty&&qafiya.uncertaintyInfo){
+    const info=qafiya.uncertaintyInfo;
+    const override=rawiOverride.get(qafiya.word);
+    if(!override){
+      html+='<div class="qafiya-uncertain"><strong>محتمل:</strong> «'+esc(info.letter)+'» وصل أم روي؟ ';
+      html+='<button class="qafiya-choice" data-word="'+esc(qafiya.word)+'" data-choice="wasl">'+esc(info.letter)+' وصل</button>';
+      html+='<button class="qafiya-choice" data-word="'+esc(qafiya.word)+'" data-choice="rawi">'+esc(info.letter)+' روي</button>';
+      html+='</div>';
+    }else{
+      html+='<div class="qafiya-uncertain">المختار: «'+esc(info.letter)+'» '+(override==='rawi'?'روي':'وصل')+
+        ' <button class="qafiya-choice" data-word="'+esc(qafiya.word)+'" data-choice="reset">إلغاء الاختيار</button></div>';
+    }
+  }
+  if(issues&&issues.length){
+    html+='<div class="qafiya-issues"><div class="label">تنبيهات القافية</div>';
+    for(const iss of issues)html+='<div class="qafiya-issue '+iss.severity+'"><strong>'+esc(iss.type)+':</strong> '+esc(iss.detail)+'</div>';
+    html+='</div>';
+  }else if(issues&&issues.length===0){
+    html+='<div class="qafiya-ok">✓ لا اختلافات بين الأبيات</div>';
+  }
+  html+='</div>';
+  return html;
+}
+
+function buildPoemSummary(bayts,qafiyas){
+  let h='<div class="block poem-summary"><div class="label">تحليل القصيدة</div>';
+  h+='<div class="poem-count">عدد الأبيات: '+bayts.length+'</div>';
+
+  const validQ=qafiyas.filter(q=>q&&q.rawi);
+  if(!validQ.length){
+    h+='<div class="note">لم يُستطع تحليل القافية</div></div>';
+    return h;
+  }
+
+  const autoRawi=detectAutoRawi(validQ);
+  if(!autoRawi){
+    h+='<div class="note">الروي غير واضح</div></div>';
+    return h;
+  }
+
+  const allSameRawi=autoRawi.count===validQ.length;
+  const maqsurah=checkMaqsurah(qafiyas);
+
+  if(maqsurah){
+    h+='<div class="poem-rawi-sentence">قصيدة مقصورة والروي الألف</div>';
+  }else{
+    let sentence='الروي '+letterName(autoRawi.letter);
+    const taasis=checkTaasisAny(validQ);
+    if(taasis&&taasis.present){
+      if(taasis.all)sentence+=' والتأسيس موجود (ألف)';
+      else sentence+=' والتأسيس موجود في '+taasis.count+'/'+taasis.total+' (ألف)';
+    }
+    h+='<div class="poem-rawi-sentence">'+sentence+'</div>';
+  }
+
+  if(validQ.length>=2){
+    h+='<div class="poem-auto-rawi">الروي التلقائي: «'+esc(autoRawi.letter)+'» ('+autoRawi.count+'/'+autoRawi.total+')</div>';
+  }
+
+  if(!allSameRawi){
+    const rawis=[...new Set(validQ.map(q=>q.rawi))];
+    h+='<div class="agree-no">⚠ اختلاف الروي: '+rawis.join(' / ')+'</div>';
+  }
+
+  const luzum=checkLuzum(validQ);
+  if(luzum){
+    h+='<div class="poem-luzum">اللوازم: حرف «'+esc(luzum.letter)+'» مع الروي</div>';
+  }
+
+  const issues=compareQafiyas(qafiyas);
+  if(issues&&issues.length){
+    h+='<div class="qafiya-issues">';
+    for(const iss of issues){
+      h+='<div class="qafiya-issue '+iss.severity+'"><strong>'+esc(iss.type)+':</strong> '+esc(iss.detail)+'</div>';
+    }
+    h+='</div>';
+  }
+
+  h+='</div>';
+  return h;
+}
+
+/* ============ التخزين ============ */
+const KEY_POEMS='samt:poems';
+const KEY_POET='samt:poet';
+
+function migrateStorage(){
+  try{
+    const oldNB=localStorage.getItem('samt_notebook_v1');
+    if(oldNB&&!localStorage.getItem(KEY_POEMS)){
+      localStorage.setItem(KEY_POEMS,oldNB);
+      localStorage.removeItem('samt_notebook_v1');
+    }
+    const oldPoet=localStorage.getItem('samt_poet_v1');
+    if(oldPoet&&!localStorage.getItem(KEY_POET)){
+      localStorage.setItem(KEY_POET,oldPoet);
+      localStorage.removeItem('samt_poet_v1');
+    }
+  }catch(e){}
+}
+
+function loadNotebook(){
+  try{
+    const raw=localStorage.getItem(KEY_POEMS);
+    if(!raw)return [];
+    const arr=JSON.parse(raw);
+    return Array.isArray(arr)?arr:[];
+  }catch(e){return [];}
+}
+function saveNotebook(arr){
+  try{localStorage.setItem(KEY_POEMS,JSON.stringify(arr));return true;}
+  catch(e){return false;}
+}
+function loadDefaultPoet(){try{return localStorage.getItem(KEY_POET)||'';}catch(e){return '';}}
+function saveDefaultPoet(name){try{localStorage.setItem(KEY_POET,name);}catch(e){}}
+
+/* ============ صفحة القصائد المحفوظة ============ */
+function renderSavedPage(){
+  const list=loadNotebook();
+  const container=$('saved-list');
+  if(!list.length){
+    container.innerHTML='<div class="nb-empty">لا توجد قصائد محفوظة</div>';
+    return;
+  }
+  container.innerHTML=list.map(p=>{
+    const meta=[];
+    if(p.poet)meta.push('الشاعر: '+esc(p.poet));
+    if(p.bahr)meta.push('البحر: '+esc(p.bahr));
+    if(p.rawi)meta.push('الروي: '+esc(p.rawi));
+    return '<div class="saved-item">'+
+      '<div class="saved-info">'+
+      '<div class="saved-title">'+esc(p.title||'بلا عنوان')+'</div>'+
+      meta.map(m=>'<div class="saved-meta">'+m+'</div>').join('')+
+      '</div>'+
+      '<div class="saved-item-actions">'+
+      '<button class="btn" data-open="'+esc(p.id)+'"><span class="btn-label">فتح</span></button>'+
+      '<button class="btn" data-del="'+esc(p.id)+'"><span class="btn-label">حذف</span></button>'+
+      '</div></div>';
+  }).join('');
+  addCorners();
+}
+
+function savedOpen(id){
+  const arr=loadNotebook();
+  const p=arr.find(x=>x.id===id);
+  if(!p)return;
+  inputEl.value=p.text;
+  editingId=id;
+  for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value=p[k]||'';
+  render();
+  $('saved-page').style.display='none';
+  inputEl.scrollIntoView({behavior:'smooth'});
+}
+
+function savedDelete(id){
+  if(!confirm('حذف هذه القصيدة نهائيًا؟'))return;
+  const arr=loadNotebook().filter(x=>x.id!==id);
+  if(saveNotebook(arr)){
+    if(editingId===id)editingId=null;
+    renderSavedPage();
+  }else alert('تعذر الحذف');
+}
+
+function savedSaveForm(){
+  const text=inputEl.value.trim();
+  if(!text){alert('النص فارغ');return;}
+  const title=$('sf-title').value.trim()||'بلا عنوان';
+  const poet=$('sf-poet').value.trim();
+  const bahr=$('sf-bahr').value.trim();
+  const rawi=$('sf-rawi').value.trim();
+
+  const arr=loadNotebook();
+  let ix=editingId?arr.findIndex(p=>p.id===editingId):-1;
+  if(ix>=0&&!confirm('تحديث «'+arr[ix].title+'»؟\n«إلغاء» يحفظها قصيدة جديدة.'))ix=-1;
+  if(ix>=0){arr[ix]={...arr[ix],title,poet,bahr,rawi,text};}
+  else{
+    arr.push({id:'p'+Date.now()+Math.random().toString(36).slice(2,7),title,poet,bahr,rawi,text});
+  }
+  if(saveNotebook(arr)){
+    $('sf-title').value='';
+    $('sf-poet').value='';
+    $('sf-bahr').value='';
+    $('sf-rawi').value='';
+    editingId=null;
+    renderSavedPage();
+  }else alert('تعذر الحفظ');
+}
+
+function quickSaveCurrent(){
+  const text=inputEl.value.trim();
+  if(!text){alert('النص فارغ');return;}
+
+  const all=loadNotebook(),open=all.find(p=>p.id===editingId);
+  if(open&&confirm('تحديث «'+open.title+'»؟\n«إلغاء» يحفظها قصيدة جديدة.')){
+    open.text=text;
+    alert(saveNotebook(all)?'تم التحديث':'تعذر الحفظ');
+    return;
+  }
+
+  const firstLine=text.split('\n')[0].slice(0,40);
+  const title=prompt('اسم القصيدة:',firstLine);
+  if(title===null)return;
+
+  let bahr='',rawi='';
+  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(x=>parseText(x).length);
+
+  if(lines.length>=2){
+    const bayts=[];
+    for(let i=0;i<lines.length;i+=2){
+      if(lines[i+1])bayts.push({sadr:lines[i],ajz:lines[i+1]});
+    }
+    if(bayts.length){
+      const res=searchVerse(readings(bayts[0].sadr),readings(bayts[0].ajz));
+      if(res)bahr=res.list[0].bahr+' ('+res.list[0].type+')';
+
+      const qafiyas=bayts.map(b=>analyzeQafiyaEnd(b.ajz));
+      const validQ=qafiyas.filter(q=>q&&q.rawi);
+      const ar=detectAutoRawi(validQ);
+      if(ar)rawi=ar.letter;
+    }
+  }
+
+  const arr=loadNotebook();
+  arr.push({
+    id:'p'+Date.now()+Math.random().toString(36).slice(2,7),
+    title:title||'بلا عنوان',
+    poet:loadDefaultPoet(),
+    bahr:bahr,
+    rawi:rawi,
+    text:text
+  });
+  if(saveNotebook(arr))alert('تم الحفظ');
+  else alert('تعذر الحفظ');
+}
+
+let editingId=null;
+
+/* ============ النسخ الاحتياطي ============ */
+function nbExport(){
+  const arr=loadNotebook();
+  if(!arr.length){alert('لا شيء للتصدير');return;}
+  const blob=new Blob([JSON.stringify(arr,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='samt-poems.json';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function nbImport(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(reader.result);
+      const imported=Array.isArray(data)?data:(data.poems||[]);
+      const existing=loadNotebook();
+      let added=0,skipped=0;
+      for(const p of imported){
+        if(!p||!p.text){skipped++;continue;}
+        const title=p.title||'بلا عنوان';
+        if(existing.some(x=>x.title===title&&x.text===p.text)){skipped++;continue;}
+        existing.push({
+          id:(p.id&&!existing.some(x=>x.id===p.id))?p.id:('p'+Date.now()+Math.random().toString(36).slice(2,7)),
+          title:p.title||'بلا عنوان',
+          poet:p.poet||'',
+          bahr:p.bahr||'',
+          rawi:p.rawi||'',
+          text:p.text
+        });
+        added++;
+      }
+      if(saveNotebook(existing)){
+        renderSavedPage();
+        alert('استورد '+added+' قصيدة'+(skipped?' (تخطى '+skipped+')':''));
+      }else alert('تعذر الحفظ بعد الاستيراد');
+    }catch(e){
+      alert('ملف JSON غير صالح');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ============ المرحلة 4: بطاقة النشر ============ */
+let pendingPublish={sadr:'',ajz:''};
+
+function openPublishModal(sadr,ajz){
+  pendingPublish={sadr,ajz};
+  $('poet-name').value=loadDefaultPoet();
+  $('publish-modal').style.display='flex';
+}
+
+async function exportPDF(canvas){
+  return new Promise((resolve,reject)=>{
+    canvas.toBlob(async blob=>{
+      if(!blob){reject(new Error('toBlob failed'));return;}
+      try{
+        const buf=await blob.arrayBuffer();
+        const imgBytes=new Uint8Array(buf);
+        const W=canvas.width,H=canvas.height,imgLen=imgBytes.length;
+        const enc=new TextEncoder();
+        const chunks=[];
+        let offset=0;
+        const offsets={};
+        const addText=str=>{const b=enc.encode(str);chunks.push(b);offset+=b.length;};
+        const addBytes=bytes=>{chunks.push(bytes);offset+=bytes.length;};
+
+        addText('%PDF-1.4\n');
+
+        offsets[1]=offset;
+        addText('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+        offsets[2]=offset;
+        addText('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+        offsets[3]=offset;
+        addText(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n`);
+
+        const content=`q\n${W} 0 0 ${H} 0 0 cm\n/Im1 Do\nQ\n`;
+        offsets[4]=offset;
+        addText(`4 0 obj\n<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
+
+        offsets[5]=offset;
+        addText(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgLen} >>\nstream\n`);
+        addBytes(imgBytes);
+        addText('\nendstream\nendobj\n');
+
+        const xrefOffset=offset;
+        addText(`xref\n0 6\n0000000000 65535 f \n`);
+        for(let i=1;i<=5;i++){
+          addText(`${String(offsets[i]).padStart(10,'0')} 00000 n \n`);
+        }
+        addText(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+
+        const totalLen=chunks.reduce((a,c)=>a+c.length,0);
+        const out=new Uint8Array(totalLen);
+        let pos=0;
+        for(const c of chunks){out.set(c,pos);pos+=c.length;}
+        resolve(new Blob([out],{type:'application/pdf'}));
+      }catch(e){reject(e);}
+    },'image/jpeg',0.92);
+  });
+}
+
+function downloadBlob(blob,filename){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+async function publishCard(sadr,ajz,height,poetName,format){
+  try{
+    await Promise.all([
+      document.fonts.load('700 60px Amiri'),
+      document.fonts.load('400 40px Amiri'),
+      document.fonts.load('400 24px "Noto Naskh Arabic"'),
+      document.fonts.load('700 24px "Noto Naskh Arabic"')
+    ]);
+  }catch(e){}
+
+  const canvas=document.createElement('canvas');
+  canvas.width=1080;canvas.height=height;
+  const ctx=canvas.getContext('2d');
+
+  ctx.fillStyle='#0D0A14';
+  ctx.fillRect(0,0,1080,height);
+
+  const M=50;
+  ctx.strokeStyle='#9E1B32';
+  ctx.lineWidth=3;
+  ctx.strokeRect(M,M,1080-M*2,height-M*2);
+
+  const p1=new Path2D('M1 23V9H4Q4 4 9 4V1H23');
+  const p2=new Path2D('M5 15Q5 5 15 5C10 6 8 9 9 11S12 12 11 9');
+  const csize=50,coff=30;
+  const drawCorner=(x,y,fx,fy)=>{
+    ctx.save();
+    const cx=x+csize/2,cy=y+csize/2;
+    ctx.translate(cx,cy);
+    if(fx)ctx.scale(-1,1);
+    if(fy)ctx.scale(1,-1);
+    ctx.scale(csize/24,csize/24);
+    ctx.translate(-12,-12);
+    ctx.strokeStyle='#9E1B32';ctx.lineWidth=1.6;
+    ctx.stroke(p1);ctx.stroke(p2);
+    ctx.restore();
+  };
+  drawCorner(coff,coff,false,false);
+  drawCorner(1080-coff-csize,coff,true,false);
+  drawCorner(coff,height-coff-csize,false,true);
+  drawCorner(1080-coff-csize,height-coff-csize,true,true);
+
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  try{ctx.direction='rtl';}catch(e){}
+  ctx.fillStyle='#E6D3B3';
+
+  const maxW=1080-160;
+  const maxSize=height===1920?110:90;
+  let fontSize=maxSize;
+  for(let s=maxSize;s>=36;s-=2){
+    ctx.font='700 '+s+'px Amiri';
+    const w1=ctx.measureText(sadr).width;
+    const w2=ctx.measureText(ajz).width;
+    if(w1<=maxW&&w2<=maxW){fontSize=s;break;}
+    if(s<=36)fontSize=36;
+  }
+  ctx.font='700 '+fontSize+'px Amiri';
+
+  const cy=height/2;
+  const gap=fontSize*1.55;
+  ctx.fillText(sadr,540,cy-gap/2);
+  ctx.fillText(ajz,540,cy+gap/2);
+
+  if(poetName){
+    ctx.font='400 28px "Noto Naskh Arabic"';
+    ctx.fillStyle='#8E6FC1';
+    ctx.fillText('— '+poetName+' —',540,cy+gap+100);
+  }
+
+  ctx.font='400 22px "Noto Naskh Arabic"';
+  ctx.fillStyle='#8E6FC1';
+  ctx.fillText('سَمْت',540,height-70);
+
+  if(format==='pdf'){
+    const pdfBlob=await exportPDF(canvas);
+    downloadBlob(pdfBlob,'samt-card-'+height+'.pdf');
+  }else{
+    const mime={png:'image/png',jpeg:'image/jpeg',webp:'image/webp'}[format]||'image/png';
+    const ext={png:'png',jpeg:'jpg',webp:'webp'}[format]||'png';
+    const quality=format==='png'?undefined:0.92;
+    await new Promise((resolve)=>{
+      canvas.toBlob(blob=>{
+        if(blob)downloadBlob(blob,'samt-card-'+height+'.'+ext);
+        resolve();
+      },mime,quality);
+    });
+  }
+}
+
+/* ============ عرض البيت ============ */
+function renderBayt(bayt,index,includeQafiya,issues){
+  let h='';
+  if(index)h+='<div class="sh-header">البيت '+index+'</div>';
+
+  let bahrRes=null;
+  if(bahrOn){
+    bahrRes=searchVerse(readings(bayt.sadr),readings(bayt.ajz));
+    if(bahrRes)h+=header('بحر البيت',bahrRes);
+  }
+
+  if(includeQafiya){
+    const qafiya=analyzeQafiyaEnd(bayt.ajz);
+    if(qafiya)h+=renderQafiyaCard(qafiya,issues||null);
+  }
+
+  if(bahrOn&&bahrRes){
+    h+='<div class="sh-header">الصدر</div>'+shatrView(bahrRes.list[0].s1);
+    h+='<div class="sh-header">العجز</div>'+shatrView(bahrRes.list[0].s2);
+  }else{
+    h+=single(readings(bayt.sadr));
+    h+=single(readings(bayt.ajz));
+  }
+
+  h+='<div class="publish-row"><button class="btn publish-btn" data-sadr="'+
+    esc(bayt.sadr)+'" data-ajz="'+esc(bayt.ajz)+
+    '"><span class="btn-label">بطاقة النشر</span></button></div>';
+
+  return h;
+}
+
+/* ============ العرض الرئيسي ============ */
+function render(){
+  const lines=inputEl.value.split(/\r?\n/).map(x=>x.trim()).filter(x=>parseText(x).length);
+  if(!lines.length){resultEl.innerHTML='<div class="hint">اكتب شطرًا مشكولًا للبدء…</div>';return;}
+  let h='';
+
+  if(viewMode==='poem'){
+    const bayts=[];
+    for(let i=0;i<lines.length;i+=2){
+      if(lines[i+1])bayts.push({sadr:lines[i],ajz:lines[i+1]});
+    }
+    if(!bayts.length){
+      h+='<div class="hint">القصيدة تحتاج بيتًا كاملًا (سطرين على الأقل)</div>';
+    }else{
+      const qafiyas=bayts.map(b=>analyzeQafiyaEnd(b.ajz));
+      h+=buildPoemSummary(bayts,qafiyas);
+      for(let i=0;i<bayts.length;i++){
+        h+=renderBayt(bayts[i],i+1,false,null);
+      }
+      if(lines.length%2===1){
+        h+='<div class="hint">السطر الأخير فردي — عالجه كشطر مستقل</div>';
+        h+=single(readings(lines[lines.length-1]));
+      }
+    }
+  }else if(viewMode==='bayt'){
+    const bayts=[];
+    for(let i=0;i<lines.length;i+=2){
+      if(lines[i+1])bayts.push({sadr:lines[i],ajz:lines[i+1]});
+    }
+    if(!bayts.length){
+      h+='<div class="hint">وضع البيت يحتاج سطرين على الأقل</div>';
+      h+=single(readings(lines[0]));
+    }else{
+      const qafiyas=bayts.map(b=>analyzeQafiyaEnd(b.ajz));
+      const issues=bayts.length>1?compareQafiyas(qafiyas):null;
+      for(let i=0;i<bayts.length;i++){
+        h+=renderBayt(bayts[i],bayts.length>1?i+1:0,true,issues);
+      }
+      if(lines.length%2===1){
+        h+='<div class="hint">السطر الأخير فردي — عالجه كشطر مستقل</div>';
+        h+=single(readings(lines[lines.length-1]));
+      }
+    }
+  }else{
+    if(lines.length>1){
+      lines.forEach((line,i)=>{
+        h+='<div class="sh-header">الشطر '+(i+1)+'</div>';
+        h+=single(readings(line));
+      });
+    }else{
+      h+=single(readings(lines[0]));
+    }
+  }
+  resultEl.innerHTML=h;
+  addCorners();
+
+  document.querySelectorAll('.qafiya-choice').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const w=b.dataset.word,ch=b.dataset.choice;
+      if(ch==='reset')rawiOverride.delete(w);
+      else rawiOverride.set(w,ch);
+      render();
+    });
+  });
+  document.querySelectorAll('.publish-btn').forEach(b=>{
+    b.addEventListener('click',()=>openPublishModal(b.dataset.sadr,b.dataset.ajz));
+  });
+}
+
+/* ============ اللوحة الجانبية ============ */
+const sidePanel=$('side-panel');
+$('side-toggle').addEventListener('click',()=>{
+  sidePanel.classList.toggle('open');
+});
+$('side-close').addEventListener('click',()=>sidePanel.classList.remove('open'));
+$('default-poet').addEventListener('input',e=>saveDefaultPoet(e.target.value));
+$('default-poet').value=loadDefaultPoet();
+
+/* ============ صفحة القصائد المحفوظة ============ */
+$('open-saved').addEventListener('click',()=>{
+  sidePanel.classList.remove('open');
+  renderSavedPage();
+  $('saved-page').style.display='block';
+});
+$('saved-close').addEventListener('click',()=>{
+  $('saved-page').style.display='none';
+});
+$('sf-save').addEventListener('click',savedSaveForm);
+
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]');
+  if(o){savedOpen(o.dataset.open);return;}
+  const d=e.target.closest('[data-del]');
+  if(d){savedDelete(d.dataset.del);return;}
+});
+
+/* ============ النسخ الاحتياطي ============ */
+$('nb-export').addEventListener('click',nbExport);
+$('nb-import').addEventListener('change',e=>{
+  const f=e.target.files[0];
+  if(f)nbImport(f);
+  e.target.value='';
+});
+
+/* ============ الأحداث ============ */
+let timer;
+inputEl.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,150);});
+$('clear').addEventListener('click',()=>{editingId=null;for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value='';inputEl.value='';render();inputEl.focus();});
+function toggle(id,fn){const b=$(id);b.addEventListener('click',()=>{fn(b);render();});}
+toggle('mode-toggle',b=>{syllabicMode=!syllabicMode;b.querySelector('.btn-label').textContent=syllabicMode?'الترميز: ب –':'الترميز: / o';});
+const VIEW_MODES=['shatr','bayt','poem'];
+const VIEW_LABELS={shatr:'الوضع: شطر',bayt:'الوضع: بيت',poem:'الوضع: قصيدة'};
+toggle('verse-toggle',b=>{
+  const idx=VIEW_MODES.indexOf(viewMode);
+  viewMode=VIEW_MODES[(idx+1)%3];
+  b.querySelector('.btn-label').textContent=VIEW_LABELS[viewMode];
+});
+toggle('bahr-toggle',b=>{bahrOn=!bahrOn;b.classList.toggle('active',bahrOn);});
+$('save-current').addEventListener('click',quickSaveCurrent);
+
+$('card-cancel').addEventListener('click',()=>{$('publish-modal').style.display='none';});
+$('card-go').addEventListener('click',async()=>{
+  const size=parseInt($('card-size').value,10)||1080;
+  const format=$('card-format').value||'png';
+  const poetName=$('poet-name').value.trim();
+  if(poetName)saveDefaultPoet(poetName);
+  $('card-go').querySelector('.btn-label').textContent='جارٍ…';
+  try{
+    await publishCard(pendingPublish.sadr,pendingPublish.ajz,size,poetName,format);
+    $('publish-modal').style.display='none';
+  }catch(e){alert('تعذر إنشاء البطاقة');}
+  $('card-go').querySelector('.btn-label').textContent='تنزيل';
+});
+
+migrateStorage();
+render();
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
