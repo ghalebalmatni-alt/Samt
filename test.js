@@ -32,6 +32,12 @@ for(const [m,a,b] of W){
   const res=E.searchVerseForMeter(E.readings(a),E.readings(b),m+'|تام');
   check('كتابة قصيدة / '+m,!!res&&res.list[0].d===0,res&&res.list[0].d);
 }
+const waslQamari=E.readings('فِي الْقَلْبِ')[0];
+check('حذف حرف المد عند التقاء الساكنين مع لام قمرية',!waslQamari.units.some(u=>u.ch==='ي')&&waslQamari.sym.startsWith('/o'),waslQamari.sym);
+const waslShamsi=E.readings('فِي الشَّمْسِ')[0];
+check('حذف حرف المد قبل الحرف الشمسي المشدد',!waslShamsi.units.some(u=>u.ch==='ي')&&waslShamsi.sym.startsWith('/o'),waslShamsi.sym);
+const noCollision=E.readings('فِي بَيْتٍ')[0];
+check('عدم حذف حرف المد قبل متحرك',noCollision.units.some(u=>u.ch==='ي'),noCollision.sym);
 const wrong=E.searchVerseForMeter(E.readings(W[0][1]),E.readings(W[0][2]),'الوافر|تام');
 check('رفض البحر المخالف',!!wrong&&wrong.list[0].d>0,wrong&&wrong.list[0].d);
 check('علامة الحركات غير الموثقة',E.readings('قفا نبك').some(x=>x.sym.includes('?')));
