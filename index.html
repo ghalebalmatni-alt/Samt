@@ -216,6 +216,27 @@ textarea::placeholder{color:var(--violet)}
 .modal-actions{display:flex;gap:8px;margin-top:15px}
 .publish-row{margin-top:10px;text-align:center}
 </style>
+/* ===== وضع الكتابة على بحر ===== */
+.write-page{position:fixed;inset:0;background:var(--bg);z-index:960;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;padding:calc(18px + max(24px,env(safe-area-inset-top))) 14px calc(24px + env(safe-area-inset-bottom))}
+.write-content{max-width:820px;margin:0 auto;width:100%}
+.write-field{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.write-field label{font-size:13px;color:var(--violet);font-weight:700}
+.write-field select,.write-field input,.write-field textarea{width:100%;background:var(--panel);
+  color:var(--beige);border:1px solid var(--crimson);border-radius:8px;padding:10px;
+  font:16px 'Noto Naskh Arabic',serif;outline:none}
+.write-field textarea{font:22px/2 'Amiri',serif;min-height:76px;resize:vertical}
+.write-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.write-result{margin-top:14px}
+.write-line{background:var(--panel);border:1px solid var(--crimson);border-radius:9px;padding:10px;margin:8px 0}
+.write-line .prosodic{font-size:25px}
+.write-line .unk{color:var(--err);text-decoration:underline wavy}
+.write-good{color:#79B88B;font-size:14px}
+.write-bad{color:var(--err);font-size:14px}
+.write-muted{color:var(--violet);font-size:13px}
+.write-qafiya{border-top:1px solid var(--crimson);margin-top:14px;padding-top:10px}
+@media(max-width:420px){.write-grid{grid-template-columns:1fr}}
+
 </head>
 <body>
 
@@ -242,6 +263,10 @@ textarea::placeholder{color:var(--violet)}
     <div class="label">القصائد</div>
     <button id="open-saved" class="btn"><span class="btn-label">القصائد المحفوظة</span></button>
   </div>
+  <div class="side-section">
+    <div class="label">التدريب</div>
+    <button id="open-write" class="btn"><span class="btn-label">اكتب على بحر</span></button>
+  </div>
 
   <div class="side-section">
     <div class="label">النسخ الاحتياطي</div>
@@ -253,6 +278,40 @@ textarea::placeholder{color:var(--violet)}
 </aside>
 
 <div id="saved-page" class="page-overlay" style="display:none">
+<div id="write-page" class="write-page" style="display:none">
+  <div class="write-content">
+    <div class="page-header">
+      <h2>اكتب على بحر</h2>
+      <button id="write-close" class="side-close" aria-label="إغلاق">×</button>
+    </div>
+    <div class="write-field">
+      <label for="write-meter">البحر</label>
+      <select id="write-meter"></select>
+    </div>
+    <div class="write-field">
+      <label for="write-sadr">الصدر</label>
+      <textarea id="write-sadr" placeholder="اكتب الصدر مشكولًا…" spellcheck="false"></textarea>
+    </div>
+    <div class="write-field">
+      <label for="write-ajz">العجز</label>
+      <textarea id="write-ajz" placeholder="اكتب العجز مشكولًا…" spellcheck="false"></textarea>
+    </div>
+    <div class="write-qafiya">
+      <div class="label">شروط القافية قبل الكتابة</div>
+      <div class="write-grid">
+        <div class="write-field"><label for="write-rawi">الروي</label><select id="write-rawi"><option value="">غير محدد</option></select></div>
+        <div class="write-field"><label for="write-radf">الردف</label><select id="write-radf"><option value="any">لا يشترط</option><option value="yes">موجود</option><option value="no">غير موجود</option></select></div>
+        <div class="write-field"><label for="write-taasis">التأسيس</label><select id="write-taasis"><option value="any">لا يشترط</option><option value="yes">موجود</option><option value="no">غير موجود</option></select></div>
+        <div class="write-field"><label for="write-wasl">الوصل</label><select id="write-wasl"><option value="any">لا يشترط</option><option value="yes">موجود</option><option value="no">غير موجود</option></select></div>
+        <div class="write-field"><label for="write-khuruj">الخروج</label><select id="write-khuruj"><option value="any">لا يشترط</option><option value="yes">موجود</option><option value="no">غير موجود</option></select></div>
+      </div>
+    </div>
+    <div id="write-result" class="write-result">
+      <div class="hint">اختر البحر وابدأ بكتابة البيت مشكولًا.</div>
+    </div>
+  </div>
+</div>
+
   <div class="page-content">
     <div class="page-header">
       <h2>القصائد المحفوظة</h2>
@@ -548,6 +607,35 @@ function searchShatr(reads){
       const h=bestFor(reads,p,k);if(!h)continue;
       const item={...h,z:p.z+(p.pos==='تصريع'?0.5:0),bahr:p.bahr,type:p.type},key=p.bahr+p.type,old=by.get(key);
       if(!old||rank(item,old)<0)by.set(key,item);
+    }
+    if(by.size)return {list:[...by.values()].sort(rank),k,compared,total:all.length};
+  }
+  return null;
+}
+
+function searchVerseForMeter(reads1,reads2,meterKey){
+  const all=buildPatterns().filter(p=>(p.bahr+'|'+p.type)===meterKey);
+  if(!all.length)return null;
+  let compared=0;
+  for(let k=0;k<=64;k=k?k*2:1){
+    const sadr=new Map(),ajz=new Map();
+    const put=(map,key,h)=>{const old=map.get(key);if(!old||rank(h,old)<0)map.set(key,h);};
+    for(const p of all){
+      if(p.pos==='شطر')continue;
+      const reads=p.pos==='ضرب'?reads2:reads1;
+      compared++;
+      const h=bestFor(reads,p,k);if(!h)continue;
+      h.z=p.z;
+      put(p.pos==='ضرب'?ajz:sadr,p.pair,h);
+      if(p.pos==='تصريع'){
+        const h2=bestFor(reads2,p,k);
+        if(h2){h2.z=p.z;put(ajz,p.pair,h2);}
+      }
+    }
+    const by=new Map();
+    for(const [pair,a] of sadr){
+      const b=ajz.get(pair);if(!b||a.d+b.d>k)continue;
+      put(by,pair,{d:a.d+b.d,z:a.z+b.z,bahr:a.p.bahr,type:a.p.type,s1:a,s2:b});
     }
     if(by.size)return {list:[...by.values()].sort(rank),k,compared,total:all.length};
   }
@@ -994,6 +1082,14 @@ function saveNotebook(arr){
 function loadDefaultPoet(){try{return localStorage.getItem(KEY_POET)||'';}catch(e){return '';}}
 function saveDefaultPoet(name){try{localStorage.setItem(KEY_POET,name);}catch(e){}}
 
+
+initWriteMeterOptions();
+$('open-write').addEventListener('click',openWritePage);
+$('write-close').addEventListener('click',()=>$('write-page').style.display='none');
+['write-meter','write-sadr','write-ajz','write-rawi','write-radf','write-taasis','write-wasl','write-khuruj'].forEach(id=>{
+  $(id).addEventListener('input',renderWriteExercise);
+  $(id).addEventListener('change',renderWriteExercise);
+});
 /* ============ صفحة القصائد المحفوظة ============ */
 function renderSavedPage(){
   const list=loadNotebook();
@@ -1444,6 +1540,69 @@ function render(){
   });
 }
 
+
+/* ============ وضع الكتابة على بحر ============ */
+function initWriteMeterOptions(){
+  const sel=$('write-meter'),seen=new Set();
+  sel.innerHTML='';
+  METERS.forEach(([bahr,type])=>{
+    const key=bahr+'|'+type;if(seen.has(key))return;seen.add(key);
+    const opt=document.createElement('option');opt.value=key;opt.textContent=bahr+' — '+type;sel.appendChild(opt);
+  });
+  const rawis='ءابتثجحخدذرزسشصضطظعغفقكلمنهويى';
+  $('write-rawi').innerHTML='<option value="">غير محدد</option>'+[...rawis].map(ch=>'<option value="'+ch+'">'+ch+'</option>').join('');
+}
+function writePresenceCheck(actual,choice){
+  if(choice==='any')return null;
+  return choice==='yes'?!!actual:!actual;
+}
+function renderWriteExercise(){
+  const out=$('write-result'),meterKey=$('write-meter').value;
+  const sadr=$('write-sadr').value.trim(),ajz=$('write-ajz').value.trim();
+  if(!sadr&&!ajz){out.innerHTML='<div class="hint">اختر البحر واكتب البيت مشكولًا.</div>';return;}
+  if(!sadr||!ajz){out.innerHTML='<div class="write-muted">أدخل الصدر والعجز حتى يمكن التحقق من وزن البيت كاملًا.</div>';return;}
+  const r1=readings(sadr),r2=readings(ajz),res=searchVerseForMeter(r1,r2,meterKey);
+  if(!res){out.innerHTML='<div class="write-bad">لم أجد وزنًا مطابقًا ضمن صور البحر المسجلة. تحقق من التشكيل والكتابة العروضية.</div>';return;}
+  const best=res.list[0],a1=align(best.s1.r.sym,best.s1.p.feet),a2=align(best.s2.r.sym,best.s2.p.feet);
+  const complete1=!best.s1.r.sym.includes('?'),complete2=!best.s2.r.sym.includes('?');
+  const exact=best.d===0&&complete1&&complete2;
+  const line=(name,hit,alignment,complete)=>{
+    const note=!complete?'<div class="write-muted">بعض الحروف بلا حركة ظاهرة؛ أكمل التشكيل لتحصل على تصحيح موثوق.</div>':
+      alignment.badSym.size?'<div class="write-bad">مواضع الوزن المخالفة ملوّنة بالأحمر.</div>':'<div class="write-good">✓ هذا الجزء مطابق.</div>';
+    return '<div class="write-line"><div class="label">'+name+'</div>'+writing(hit.r,alignment.badSym)+
+      '<div class="sym-row" dir="ltr">'+fmt(hit.r.sym)+'</div>'+note+'</div>';
+  };
+  let html='<div class="'+(exact?'write-good':'write-bad')+'">'+
+    (exact?'✓ البيت مطابق للبحر المختار، وفق الأوزان والزحافات والعلل المسجلة.':'البيت لا يطابق البحر كاملًا بعد؛ أقرب مواضع الوزن موضحة أدناه.')+
+    '</div>';
+  html+=line('الصدر',best.s1,a1,complete1)+line('العجز',best.s2,a2,complete2);
+  html+='<div class="write-muted">الصورة المعتمدة: '+esc(best.s1.p.feet.map(x=>x.form+' ('+x.ch+')').join(' · '))+
+    ' / '+esc(best.s2.p.feet.map(x=>x.form+' ('+x.ch+')').join(' · '))+'</div>';
+  const q=analyzeQafiyaEnd(ajz);
+  if(q){
+    const checks=[
+      ['الروي',$('write-rawi').value,q.rawi,(v,expected)=>!expected||v===expected],
+      ['الردف',$('write-radf').value,q.radf,(v,expected)=>writePresenceCheck(v,expected)],
+      ['التأسيس',$('write-taasis').value,q.taasis,(v,expected)=>writePresenceCheck(v,expected)],
+      ['الوصل',$('write-wasl').value,q.wasl,(v,expected)=>writePresenceCheck(v,expected)],
+      ['الخروج',$('write-khuruj').value,q.khuruj,(v,expected)=>writePresenceCheck(v,expected)]
+    ];
+    const failures=checks.filter(([name,expected,actual,fn])=>expected&&expected!=='any'&&fn(actual,expected)===false);
+    html+='<div class="write-qafiya"><div class="label">فحص القافية</div>';
+    html+='<div class="write-muted">الروي: '+esc(q.rawi||'لم يحدد')+' · الردف: '+esc(q.radf||'لا يظهر')+
+      ' · التأسيس: '+esc(q.taasis||'لا يظهر')+' · الوصل: '+esc(q.wasl||'لا يظهر')+' · الخروج: '+esc(q.khuruj||'لا يظهر')+'</div>';
+    if(failures.length)html+='<div class="write-bad">مخالفة شروط القافية: '+failures.map(x=>esc(x[0])).join('، ')+'</div>';
+    else html+='<div class="write-good">✓ لا توجد مخالفة للشروط التي حددتها.</div>';
+    if(q.hasUncertainty)html+='<div class="write-muted">تنبيه: تعيين حرف الروي في هذه الكلمة غير محسوم آليًا.</div>';
+    html+='</div>';
+  }else html+='<div class="write-bad">تعذر تحليل قافية العجز؛ تأكد من إدخال كلمة النهاية وتشكيلها.</div>';
+  out.innerHTML=html;addCorners();
+}
+function openWritePage(){
+  sidePanel.classList.remove('open');
+  $('write-page').style.display='block';
+  renderWriteExercise();
+}
 /* ============ اللوحة الجانبية ============ */
 const sidePanel=$('side-panel');
 $('side-toggle').addEventListener('click',()=>{
