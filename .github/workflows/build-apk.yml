@@ -62,6 +62,149 @@ jobs:
           npx capacitor-assets generate --android
           npx cap sync android
 
+      - name: Add native Android image storage and sharing bridge
+        run: |
+          mkdir -p android/app/src/main/java/com/ghalebalmatni/samt
+          cat > android/app/src/main/java/com/ghalebalmatni/samt/MainActivity.java <<'JAVA'
+          package com.ghalebalmatni.samt;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(SamtStoragePlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/ghalebalmatni/samt/SamtStoragePlugin.java <<'JAVA'
+          package com.ghalebalmatni.samt;
+
+          import android.Manifest;
+          import android.content.ContentValues;
+          import android.content.Intent;
+          import android.content.ClipData;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.PermissionState;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import com.getcapacitor.annotation.Permission;
+          import com.getcapacitor.annotation.PermissionCallback;
+          import java.io.OutputStream;
+          import java.io.File;
+          import java.io.FileOutputStream;
+
+          @CapacitorPlugin(
+              name = "SamtStorage",
+              permissions = {@Permission(alias = "storage", strings = {Manifest.permission.WRITE_EXTERNAL_STORAGE})}
+          )
+          public class SamtStoragePlugin extends Plugin {
+              @PluginMethod
+              public void saveImage(PluginCall call) {
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && getPermissionState("storage") != PermissionState.GRANTED) {
+                      requestPermissionForAlias("storage", call, "saveImagePermissionCallback");
+                      return;
+                  }
+                  saveImageInternal(call);
+              }
+
+              @PermissionCallback
+              private void saveImagePermissionCallback(PluginCall call) {
+                  if (getPermissionState("storage") == PermissionState.GRANTED) saveImageInternal(call);
+                  else call.reject("يلزم السماح بحفظ الصور على الجهاز.");
+              }
+
+              private void saveImageInternal(PluginCall call) {
+                  String base64 = call.getString("base64");
+                  String filename = call.getString("filename", "samt-card.png");
+                  String mimeType = call.getString("mimeType", "image/png");
+                  if (base64 == null || base64.isEmpty()) {
+                      call.reject("بيانات الصورة فارغة.");
+                      return;
+                  }
+                  byte[] bytes;
+                  try { bytes = Base64.decode(base64, Base64.DEFAULT); }
+                  catch (Exception e) { call.reject("بيانات الصورة غير صالحة.", e); return; }
+
+                  try {
+                      Uri uri;
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                          ContentValues values = new ContentValues();
+                          values.put(MediaStore.Images.Media.DISPLAY_NAME, filename);
+                          values.put(MediaStore.Images.Media.MIME_TYPE, mimeType);
+                          values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Samt");
+                          values.put(MediaStore.Images.Media.IS_PENDING, 1);
+                          uri = getContext().getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                          if (uri == null) throw new Exception("تعذر إنشاء ملف الصورة.");
+                          try (OutputStream out = getContext().getContentResolver().openOutputStream(uri)) {
+                              if (out == null) throw new Exception("تعذر فتح ملف الصورة.");
+                              out.write(bytes);
+                          }
+                          ContentValues ready = new ContentValues();
+                          ready.put(MediaStore.Images.Media.IS_PENDING, 0);
+                          getContext().getContentResolver().update(uri, ready, null, null);
+                      } else {
+                          Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                          if (bitmap == null) throw new Exception("تعذر فك الصورة.");
+                          String saved = MediaStore.Images.Media.insertImage(getContext().getContentResolver(), bitmap, filename, "بطاقة شعر من سَمْت");
+                          bitmap.recycle();
+                          if (saved == null) throw new Exception("تعذر حفظ الصورة.");
+                          uri = Uri.parse(saved);
+                      }
+                      JSObject ret = new JSObject();
+                      ret.put("uri", uri.toString());
+                      ret.put("filename", filename);
+                      call.resolve(ret);
+                  } catch (Exception e) {
+                      call.reject("فشل حفظ الصورة داخل Pictures/Samt.", e);
+                  }
+              }
+
+              @PluginMethod
+              public void shareImage(PluginCall call) {
+                  String value = call.getString("uri");
+                  if (value == null || value.isEmpty()) {
+                      call.reject("لم يتم العثور على الصورة لمشاركتها.");
+                      return;
+                  }
+                  try {
+                      Uri uri = Uri.parse(value);
+                      Intent intent = new Intent(Intent.ACTION_SEND);
+                      intent.setType("image/png");
+                      intent.putExtra(Intent.EXTRA_STREAM, uri);
+                      intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                      intent.setClipData(ClipData.newUri(getContext().getContentResolver(), "Samt image", uri));
+                      getActivity().startActivity(Intent.createChooser(intent, call.getString("title", "مشاركة بطاقة سَمْت")));
+                      call.resolve();
+                  } catch (Exception e) {
+                      call.reject("تعذرت مشاركة الصورة.", e);
+                  }
+              }
+          }
+          JAVA
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          permission='<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
+          if permission not in s:
+              s=s.replace('<manifest ', '<manifest ', 1)
+              pos=s.find('>')
+              s=s[:pos+1]+'\\n    '+permission+s[pos+1:]
+              p.write_text(s)
+          PY
+
       - name: Build debug APK
         run: |
           cd android
