@@ -2124,7 +2124,7 @@ function step(t){
   f.vy+=Math.cos(f.phase*.61+f.x*.01)*.008*dt;
   if(finger){
    const dx=f.x-finger.x,dy=f.y-finger.y,d=Math.hypot(dx,dy)||.01,R=finger.down?190:105;
-   if(d<R){const force=(1-d/R)*(finger.down?.95:.34);f.vx+=dx/d*force*dt;f.vy+=dy/d*force*dt;}
+   if(d<R){const force=(1-d/R)*(finger.down ? .95 : .34);f.vx+=dx/d*force*dt;f.vy+=dy/d*force*dt;}
   }
   f.vx*=Math.pow(.994,dt);f.vy*=Math.pow(.994,dt);
   const max=finger&&finger.down?8:1.55,speed=Math.hypot(f.vx,f.vy);
