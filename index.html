@@ -1535,7 +1535,7 @@ function makePdf(pages){
   add('trailer\n<< /Size '+size+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF\n');
   return new Blob(chunks,{type:'application/pdf'});
 }
-/* mine: 0 إن كان شطرك هو الصدر، 1 إن كان العجز، -1 بلا تمييز */
+/* mine: دالة تعيد موضع شطرك في البيت (0 صدر، 1 عجز)، أو null بلا تمييز */
 async function bookletBlob(title,poet,bayts,mine){
   await Promise.all(['700 46px Amiri','400 40px Amiri','700 30px "Noto Naskh Arabic"'].map(f=>document.fonts.load(f))).catch(()=>{});
   const logo=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src='icons/android-512.png';});
@@ -1559,7 +1559,7 @@ async function bookletBlob(title,poet,bayts,mine){
       b.forEach((half,j)=>{
         let size=52;x.font='700 52px Amiri';
         while(size>26&&x.measureText(half).width>900){size-=2;x.font='700 '+size+'px Amiri';}
-        text(half,top+j*95,'700 '+size+'px Amiri',j===mine?'#B9A0E6':'#E6D3B3');
+        text(half,top+j*95,'700 '+size+'px Amiri',mine&&j===mine(at+i)?'#B9A0E6':'#E6D3B3');
       });
       if(i<2&&at+i+1<bayts.length)rule(top+165,'rgba(158,27,50,.6)');
     });
@@ -1597,12 +1597,14 @@ async function saveBooklet(button,title,poet,bayts,mine){
 const KEY_TASHTIR='samt:mishtar';
 let M={input:'',title:'',poet:'',cut:'sadr',halves:{},id:null};
 function mStore(){try{localStorage.setItem(KEY_TASHTIR,JSON.stringify(M));}catch(e){}}
-/* أبيات الناتج: شطر الأصل مع شطرك */
+/* أبيات الناتج. التشطير المعروف: (صدر الأصل، عجزك) ثم (صدرك، عجز الأصل) */
+const CUTS={sadr:'تشطير بالصدر',ajz:'تشطير بالعجز',classic:'التشطير المعروف'};
+const mineOf=cut=>i=>cut==='sadr'?0:cut==='ajz'?1:(i%2===0?1:0);
 function mBayts(){
-  return toBayts(M.input).map((b,i)=>{
-    const own=(M.halves[i+':'+M.cut]||'').replace(/\s*\n\s*/g,' ').trim();
-    return M.cut==='sadr'?[own,b[1]]:[b[0],own];
-  });
+  const own=key=>(M.halves[key]||'').replace(/\s*\n\s*/g,' ').trim();
+  return toBayts(M.input).flatMap((b,i)=>
+    M.cut==='classic'?[[b[0],own(i+':c1')],[own(i+':c2'),b[1]]]:
+    M.cut==='sadr'?[[own(i+':sadr'),b[1]]]:[[b[0],own(i+':ajz')]]);
 }
 function mComplete(){
   const b=mBayts();
@@ -1611,12 +1613,14 @@ function mComplete(){
   return b;
 }
 function mRender(){
-  $('m-cut').querySelector('.btn-label').textContent=M.cut==='sadr'?'تشطير بالصدر':'تشطير بالعجز';
+  $('m-cut').querySelector('.btn-label').textContent=CUTS[M.cut];
+  const mine=(key,name)=>'<div class="half mine"><small>'+name+' (شطرك)</small><textarea rows="1" data-mkey="'+key+'" placeholder="هنا الشطر">'+esc(M.halves[key]||'')+'</textarea></div>';
+  const orig=(text,name)=>'<div class="half"><small>'+name+'</small><div class="val">'+esc(text)+'</div></div>';
   $('m-result').innerHTML=toBayts(M.input).map((b,i)=>{
-    const half=(side,original)=>side===M.cut
-      ?'<div class="half mine"><small>'+(side==='sadr'?'الصدر':'العجز')+' (شطرك)</small><textarea rows="1" data-mkey="'+i+':'+side+'" placeholder="هنا الشطر">'+esc(M.halves[i+':'+side]||'')+'</textarea></div>'
-      :'<div class="half"><small>'+(side==='sadr'?'الصدر':'العجز')+'</small><div class="val">'+esc(original)+'</div></div>';
-    return '<div class="sh-header">البيت '+(i+1)+'</div>'+half('sadr',b[0])+half('ajz',b[1]);
+    const body=M.cut==='classic'
+      ?orig(b[0],'صدر الأصل')+mine(i+':c1','عجز')+mine(i+':c2','صدر')+orig(b[1],'عجز الأصل')
+      :(M.cut==='sadr'?mine(i+':sadr','الصدر'):orig(b[0],'الصدر'))+(M.cut==='ajz'?mine(i+':ajz','العجز'):orig(b[1],'العجز'));
+    return '<div class="sh-header">البيت '+(i+1)+'</div>'+body;
   }).join('');
   $('m-result').querySelectorAll('textarea').forEach(t=>{
     const fit=()=>{t.style.height='auto';t.style.height=t.scrollHeight+'px';};
@@ -1883,7 +1887,7 @@ function render(){
   const pp=$('poem-pdf');
   if(pp)pp.addEventListener('click',()=>{
     const p=loadNotebook().find(x=>x.id===editingId);
-    saveBooklet(pp,p?p.title:'',(p&&p.poet)||loadDefaultPoet(),toBayts(inputEl.value).filter(b=>b[1]),-1);
+    saveBooklet(pp,p?p.title:'',(p&&p.poet)||loadDefaultPoet(),toBayts(inputEl.value).filter(b=>b[1]),null);
   });
   const tm=$('to-mishtar');
   if(tm)tm.addEventListener('click',()=>{
@@ -2031,7 +2035,7 @@ $('open-mishtar').addEventListener('click',()=>openMishtar());
 $('m-input').addEventListener('input',e=>{M.input=e.target.value;mRender();mStore();});
 $('m-title').addEventListener('input',e=>{M.title=e.target.value;mStore();});
 $('m-poet').addEventListener('input',e=>{M.poet=e.target.value;mStore();});
-$('m-cut').addEventListener('click',()=>{M.cut=M.cut==='sadr'?'ajz':'sadr';mRender();mStore();});
+$('m-cut').addEventListener('click',()=>{const k=Object.keys(CUTS);M.cut=k[(k.indexOf(M.cut)+1)%k.length];mRender();mStore();});
 $('m-clear').addEventListener('click',()=>{
   if(!confirm('مسح التشطير الحالي'))return;
   openMishtar({input:'',title:'',poet:loadDefaultPoet(),cut:'sadr',halves:{},id:null});
@@ -2041,10 +2045,10 @@ $('m-close').addEventListener('click',mClose);
 $('m-back').addEventListener('click',mClose);
 $('m-analyze').addEventListener('click',()=>{const b=mComplete();if(b)showInAnalyzer(b.map(x=>x.join('\n')).join('\n'),null);});
 $('m-save').addEventListener('click',mSave);
-$('m-pdf').addEventListener('click',()=>{const b=mComplete();if(b)saveBooklet($('m-pdf'),M.title.trim(),M.poet.trim(),b,M.cut==='sadr'?0:1);});
+$('m-pdf').addEventListener('click',()=>{const b=mComplete();if(b)saveBooklet($('m-pdf'),M.title.trim(),M.poet.trim(),b,mineOf(M.cut));});
 $('v-close').addEventListener('click',()=>{$('view-page').style.display='none';renderSavedPage();});
 $('v-info').addEventListener('click',()=>{const p=viewItem();if(p)showInAnalyzer(p.text,p.type==='tashtir'?null:p.id);});
-$('v-pdf').addEventListener('click',()=>{const p=viewItem();if(p)saveBooklet($('v-pdf'),p.title,p.poet,toBayts(p.text),p.tashtir?(p.tashtir.cut==='sadr'?0:1):-1);});
+$('v-pdf').addEventListener('click',()=>{const p=viewItem();if(p)saveBooklet($('v-pdf'),p.title,p.poet,toBayts(p.text),p.tashtir?mineOf(p.tashtir.cut):null);});
 $('v-edit').addEventListener('click',()=>{
   const p=viewItem();if(!p)return;
   if(p.type==='tashtir'&&p.tashtir){
