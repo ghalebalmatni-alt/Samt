@@ -776,6 +776,29 @@ function completions(reads){
   }
   return [...out.values()];
 }
+/* مواضع نقص التشكيل: الكلمة كما كُتبت وحروفها غير المشكولة */
+function missingMarks(text){
+  const out=[];
+  parseText(text).forEach((w,i)=>{
+    const letters=wordUnits(normalizeWord(w,i===0)).filter(u=>u.s==='?').map(u=>u.ch);
+    if(letters.length)out.push({word:w.map(l=>l.base+l.marks.join('')).join(''),letters});
+  });
+  return out;
+}
+/* بحر القصيدة: أكثر بحر يصح عليه عدد من الأبيات */
+function poemMeter(pairs){
+  const tally=new Map();
+  for(const [r1,r2] of pairs){
+    if([...r1,...r2].some(r=>r.sym.includes('?')))continue;
+    const res=searchVerse(r1,r2);if(!res)continue;
+    for(const x of res.list){
+      if(x.d)continue;
+      const key=x.bahr+'|'+x.type,t=tally.get(key)||{key,bahr:x.bahr,type:x.type,n:0,z:0};
+      t.n++;t.z+=x.z;tally.set(key,t);
+    }
+  }
+  return [...tally.values()].sort((a,b)=>b.n-a.n||a.z-b.z)[0]||null;
+}
 /* ===== العرض ===== */
 let syllabicMode=false;
 let viewMode='shatr';
@@ -802,6 +825,11 @@ function addCorners(){
 addCorners();
 
 const esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+function missingText(text){
+  const m=missingMarks(text);
+  if(!m.length)return 'التشكيل ناقص';
+  return 'ينقص التشكيل: '+m.map(x=>'«'+esc(x.word)+'» ('+x.letters.map(esc).join('، ')+')').join('، ');
+}
 function fmt(code){
   if(String(code).includes('?'))return 'التوثيق ناقص';
   if(!syllabicMode)return code;
@@ -832,7 +860,7 @@ function writing(reading,bad){
 function shatrView(hit){
   const {r,p}=hit,a=align(r.sym,p.feet);
   let h=block('الكتابة العروضية',writing(r,a.badSym)+'<div class="sym-row" dir="ltr">'+fmt(r.sym)+'</div>'+
-    (r.sym.includes('?')?'<div class="note">التوثيق ناقص</div>':'')+
+    (r.sym.includes('?')?'<div class="note">بعض الحروف غير مشكولة (المعلَّمة بالأحمر)</div>':'')+
     (a.badSym.size?'<div class="note">الخط الأحمر: موضع مخالفة الوزن</div>':''));
   h+=block('التفعيلات على قالب البحر','<div class="feet">'+p.feet.map((f,i)=>{
     const end=i===p.feet.length-1,role=end?(p.pos==='تصريع'?'ضرب (تصريع)':p.pos==='شطر'?'ضرب':p.pos):'حشو';
@@ -848,16 +876,16 @@ function shatrView(hit){
 function header(title,res,complete=true){
   const best=res.list[0];
   let h='<div class="bahr-main"><div class="bahr-name">'+best.bahr+' <span class="bahr-meta">('+best.type+')</span></div></div>';
-  h+=!complete?'<div class="agree-no">التوثيق ناقص</div>':best.d===0?'<div class="agree-yes">✓ مطابق للوزن</div>':'<div class="agree-no">⚠ أقرب وزن، وبينه وبين المقروء '+best.d+' من المواضع</div>';
+  h+=!complete?'<div class="agree-no">الحكم غير قاطع: التشكيل ناقص</div>':best.d===0?'<div class="agree-yes">✓ مطابق للوزن</div>':'<div class="agree-no">⚠ أقرب وزن، وبينه وبين المقروء '+best.d+' من المواضع</div>';
   h+='<div class="stats-line">بحث المضاعفة: وقف عند سماحية '+res.k+' · '+res.compared+' مقارنة</div>';
   const ties=res.list.slice(1,4);
   if(ties.length)h+='<div class="cands">'+ties.map(x=>'<div class="cand"><span class="nm">'+x.bahr+' ('+x.type+')</span><span class="vr">أخطاء '+x.d+'</span></div>').join('')+'</div>';
   return block(title,h,'bahr-verified');
 }
 
-function single(reads){
+function single(reads,text){
   const res=searchShatr(reads);if(!res)return '<div class="hint">تعذّر التعرف على الوزن</div>';
-  let h='';
+  let h=text&&missingMarks(text).length?'<div class="note">'+missingText(text)+'</div>':'';
   if(res.list[0].d){
     const c=completions(reads);
     if(c.length)h+=block('إن كان الشطر لم يكتمل','<div class="cands">'+c.slice(0,6).map(x=>'<div class="cand"><span class="nm">'+x.p.bahr+' ('+x.p.type+')</span><span class="code" dir="ltr">'+fmt(x.rest)+'</span></div>').join('')+'</div>');
@@ -867,7 +895,11 @@ function single(reads){
 }
 
 /* ============ المرحلة 2: القافية ============ */
-const rawiOverride=new Map();
+const KEY_RAWI='samt:rawi';
+const rawiOverride=new Map((()=>{
+  try{const a=JSON.parse(localStorage.getItem(KEY_RAWI));return Array.isArray(a)?a:[];}catch(e){return [];}
+})());
+function saveRawiChoices(){try{localStorage.setItem(KEY_RAWI,JSON.stringify([...rawiOverride]));}catch(e){}}
 
 const isSakin=(l)=>{
   if(!l||!l.marks)return false;
@@ -899,7 +931,7 @@ function analyzeQafiyaEnd(aajzText){
   const override=rawiOverride.get(wordKey);
 
   const result={rawi:null,rawiVowel:null,wasl:null,khuruj:null,radf:null,taasis:null,dakhil:null,
-    word:wordKey,rawiIdx:null,hasUncertainty:false,uncertaintyInfo:null};
+    word:wordKey,rawiIdx:null,hadhw:null,tawjih:null,ishbaa:null,hasUncertainty:false,uncertaintyInfo:null};
 
   let i=L.length-1;
   const haraka=l=>!!l&&['fatha','damma','kasra'].includes(getVowel(l));
@@ -932,11 +964,14 @@ function analyzeQafiyaEnd(aajzText){
   /* الردف: ألف، أو واو وياء ساكنة (مدًّا أو لينًا) */
   if(result.rawi&&i>=0){
     const prev=L[i];
-    if(bare(prev)&&(prev.base==='ا'||('وي'.includes(prev.base)&&haraka(L[i-1])))){result.radf=prev.base;i--;}
+    if(bare(prev)&&(prev.base==='ا'||('وي'.includes(prev.base)&&haraka(L[i-1])))){result.radf=prev.base;if(prev.base!=='ا')result.hadhw=getVowel(L[i-1]);i--;}
   }
   if(result.rawi&&!result.radf&&i>=1){
     const dakhil=L[i],alif=L[i-1];
-    if(alif.base==='ا'&&bare(alif)&&haraka(dakhil)){result.taasis='ا';result.dakhil=dakhil.base;}
+    if(alif.base==='ا'&&bare(alif)&&haraka(dakhil)){result.taasis='ا';result.dakhil=dakhil.base;result.ishbaa=getVowel(dakhil);}
+  }
+  if(result.rawiVowel==='sukun'&&!result.radf&&!result.taasis){
+    const v=getVowel(L[result.rawiIdx-1]);if(v!=='sukun')result.tawjih=v;
   }
   return result;
 }
@@ -962,6 +997,12 @@ function compareQafiyas(qafiyas){
     issues.push({type:'سناد الردف',detail:isWawYa?'تعاقب الواو والياء ردفًا (جائز عند بعضهم)':'الردف مختلف: '+arr.join(' / '),severity:isWawYa?'warning':'error'});
   }
   if(taasisSet.size>1)issues.push({type:'سناد التأسيس',detail:'التأسيس موجود في بعض الأبيات ومفقود في غيرها',severity:'error'});
+  const vowels=key=>new Set(valid.map(q=>q[key]).filter(v=>v&&v!=='sukun'));
+  const mixed=set=>set.has('fatha')&&set.size>1;
+  if(mixed(vowels('hadhw')))issues.push({type:'سناد الحذو',detail:'اختلاف حركة ما قبل الردف بالفتح مع غيره',severity:'error'});
+  if(mixed(vowels('tawjih')))issues.push({type:'سناد التوجيه',detail:'اختلاف حركة ما قبل الروي المقيد بالفتح مع غيره (عابه الخليل، ولم يره الأخفش سنادًا)',severity:'warning'});
+  const ishbaa=vowels('ishbaa');
+  if(ishbaa.size>1)issues.push({type:'سناد الإشباع',detail:'اختلاف حركة الدخيل',severity:mixed(ishbaa)?'error':'warning'});
   for(let i=0;i<valid.length;i++){
     for(let j=i+1;j<Math.min(valid.length,i+8);j++){
       if(valid[i].word===valid[j].word){
@@ -1060,7 +1101,7 @@ function renderQafiyaCard(qafiya,issues){
     const info=qafiya.uncertaintyInfo;
     const override=rawiOverride.get(qafiya.word);
     if(!override){
-      html+='<div class="qafiya-uncertain"><strong>التوثيق ناقص</strong><div>تعيين الحرف</div>';
+      html+='<div class="qafiya-uncertain"><strong>اختر: روي أم وصل</strong><br>';
       html+='<button class="qafiya-choice" data-word="'+esc(qafiya.word)+'" data-choice="wasl">'+esc(info.letter)+' وصل</button>';
       html+='<button class="qafiya-choice" data-word="'+esc(qafiya.word)+'" data-choice="rawi">'+esc(info.letter)+' روي</button>';
       html+='</div>';
@@ -1080,19 +1121,34 @@ function renderQafiyaCard(qafiya,issues){
   return html;
 }
 
-function buildPoemSummary(bayts,qafiyas){
+function meterSummary(bayts,meter){
+  if(!meter)return '<div class="note">تعذر تحديد بحر القصيدة: أكمل التشكيل أو راجع الوزن</div>';
+  const off=[],short=[];
+  bayts.forEach((b,i)=>{
+    if(missingMarks(b.sadr).length||missingMarks(b.ajz).length){short.push(i+1);return;}
+    const r=searchVerseForMeter(readings(b.sadr),readings(b.ajz),meter.key);
+    if(!r||r.list[0].d)off.push(i+1);
+  });
+  let h='<div class="poem-rawi-sentence">بحر القصيدة: '+meter.bahr+' ('+meter.type+')</div>';
+  if(off.length)h+='<div class="agree-no">⚠ أبيات خارج البحر: '+off.join('، ')+'</div>';
+  if(short.length)h+='<div class="note">أبيات لم يُحكم عليها لنقص التشكيل: '+short.join('، ')+'</div>';
+  if(!off.length&&!short.length)h+='<div class="agree-yes">✓ الأبيات كلها على البحر</div>';
+  return h;
+}
+function buildPoemSummary(bayts,qafiyas,meter){
   let h='<div class="block poem-summary"><div class="label">تحليل القصيدة</div>';
   h+='<div class="poem-count">عدد الأبيات: '+bayts.length+'</div>';
+  if(bahrOn&&bayts.length>1)h+=meterSummary(bayts,meter);
 
   const validQ=qafiyas.filter(q=>q&&q.rawi);
   if(!validQ.length){
-    h+='<div class="note">التوثيق ناقص</div></div>';
+    h+='<div class="note">تعذر تحديد الروي: راجع أواخر الأبيات</div></div>';
     return h;
   }
 
   const autoRawi=detectAutoRawi(validQ);
   if(!autoRawi){
-    h+='<div class="note">التوثيق ناقص</div></div>';
+    h+='<div class="note">تعذر تحديد الروي: راجع أواخر الأبيات</div></div>';
     return h;
   }
 
@@ -1212,6 +1268,7 @@ function savedOpen(id){
   if(!p)return;
   inputEl.value=p.text;
   editingId=id;
+  saveDraft();
   for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value=p[k]||'';
   render();
   $('saved-page').style.display='none';
@@ -1245,6 +1302,7 @@ function savedSaveForm(){
   }
   if(saveNotebook(arr)){
     editingId=arr[ix].id;
+    saveDraft();
     renderSavedPage();
   }else alert('تعذر الحفظ');
 }
@@ -1273,8 +1331,10 @@ function quickSaveCurrent(){
       if(lines[i+1])bayts.push({sadr:lines[i],ajz:lines[i+1]});
     }
     if(bayts.length){
-      const res=searchVerse(readings(bayts[0].sadr),readings(bayts[0].ajz));
-      if(res)bahr=res.list[0].bahr+' ('+res.list[0].type+')';
+      const meter=bayts.length>1?poemMeter(bayts.map(b=>[readings(b.sadr),readings(b.ajz)])):null;
+      const res=meter?null:searchVerse(readings(bayts[0].sadr),readings(bayts[0].ajz));
+      const top=meter||(res&&res.list[0]);
+      if(top)bahr=top.bahr+' ('+top.type+')';
 
       const qafiyas=bayts.map(b=>analyzeQafiyaEnd(b.ajz));
       const validQ=qafiyas.filter(q=>q&&q.rawi);
@@ -1294,12 +1354,34 @@ function quickSaveCurrent(){
   });
   if(saveNotebook(arr)){
     editingId=arr[arr.length-1].id;
+    saveDraft();
     for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value=arr[arr.length-1][k]||'';
     alert('تم الحفظ');
   }else alert('تعذر الحفظ');
 }
 
 let editingId=null;
+
+/* ============ المسودة ============ */
+const KEY_DRAFT='samt:draft';
+const WRITE_IDS=['write-meter','write-sadr','write-ajz','write-rawi','write-radf','write-taasis','write-wasl','write-khuruj'];
+function saveDraft(){
+  try{
+    const write={};WRITE_IDS.forEach(id=>write[id]=$(id).value);
+    localStorage.setItem(KEY_DRAFT,JSON.stringify({text:inputEl.value,editingId,write}));
+  }catch(e){}
+}
+function restoreDraft(){
+  try{
+    const d=JSON.parse(localStorage.getItem(KEY_DRAFT));if(!d)return;
+    inputEl.value=d.text||'';
+    editingId=d.editingId||null;
+    const p=loadNotebook().find(x=>x.id===editingId);
+    if(p)for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value=p[k]||'';
+    else editingId=null;
+    for(const id of WRITE_IDS)if(d.write&&d.write[id])$(id).value=d.write[id];
+  }catch(e){}
+}
 
 /* ============ النسخ الاحتياطي ============ */
 async function nbExport(){
@@ -1489,11 +1571,19 @@ async function runCardAction(button,action){
 }
 
 /* ============ عرض البيت ============ */
-function renderBayt(bayt,index,includeQafiya,issues){
+function renderBayt(bayt,index,includeQafiya,issues,meter){
   let h='';
   if(index)h+='<div class="sh-header">البيت '+index+'</div>';
 
-  const bahrRes=searchVerse(readings(bayt.sadr),readings(bayt.ajz));
+  const r1=readings(bayt.sadr),r2=readings(bayt.ajz);
+  let bahrRes=searchVerse(r1,r2);
+  const short=[bayt.sadr,bayt.ajz].filter(t=>missingMarks(t).length);
+  if(bahrOn&&short.length)h+='<div class="note">'+short.map(missingText).join('<br>')+'</div>';
+  if(meter&&bahrOn){
+    const own=searchVerseForMeter(r1,r2,meter.key);
+    if(own&&own.list[0].d===0)bahrRes=own;
+    else if(!short.length)h+='<div class="agree-no">⚠ هذا البيت خارج بحر القصيدة ('+meter.bahr+' '+meter.type+')</div>';
+  }
   const qafiya=analyzeQafiyaEnd(bayt.ajz);
   if(bahrOn&&bahrRes)h+=header('بحر البيت',bahrRes);
   if(includeQafiya&&qafiya)h+=renderQafiyaCard(qafiya,issues||null);
@@ -1502,8 +1592,8 @@ function renderBayt(bayt,index,includeQafiya,issues){
     h+='<div class="sh-header">الصدر</div>'+shatrView(bahrRes.list[0].s1);
     h+='<div class="sh-header">العجز</div>'+shatrView(bahrRes.list[0].s2);
   }else{
-    h+=single(readings(bayt.sadr));
-    h+=single(readings(bayt.ajz));
+    h+=single(readings(bayt.sadr),bayt.sadr);
+    h+=single(readings(bayt.ajz),bayt.ajz);
   }
 
   if(viewMode==='bayt'){
@@ -1532,13 +1622,14 @@ function render(){
       h+='<div class="hint">القصيدة تحتاج بيتًا كاملًا (سطرين على الأقل)</div>';
     }else{
       const qafiyas=bayts.map(b=>analyzeQafiyaEnd(b.ajz));
-      h+=buildPoemSummary(bayts,qafiyas);
+      const meter=bayts.length>1?poemMeter(bayts.map(b=>[readings(b.sadr),readings(b.ajz)])):null;
+      h+=buildPoemSummary(bayts,qafiyas,meter);
       for(let i=0;i<bayts.length;i++){
-        h+=renderBayt(bayts[i],i+1,false,null);
+        h+=renderBayt(bayts[i],i+1,false,null,meter);
       }
       if(lines.length%2===1){
         h+='<div class="hint">السطر الأخير فردي — عالجه كشطر مستقل</div>';
-        h+=single(readings(lines[lines.length-1]));
+        h+=single(readings(lines[lines.length-1]),lines[lines.length-1]);
       }
     }
   }else if(viewMode==='bayt'){
@@ -1548,26 +1639,27 @@ function render(){
     }
     if(!bayts.length){
       h+='<div class="hint">وضع البيت يحتاج سطرين على الأقل</div>';
-      h+=single(readings(lines[0]));
+      h+=single(readings(lines[0]),lines[0]);
     }else{
       const qafiyas=bayts.map(b=>analyzeQafiyaEnd(b.ajz));
       const issues=bayts.length>1?compareQafiyas(qafiyas):null;
+      const meter=bayts.length>1?poemMeter(bayts.map(b=>[readings(b.sadr),readings(b.ajz)])):null;
       for(let i=0;i<bayts.length;i++){
-        h+=renderBayt(bayts[i],bayts.length>1?i+1:0,true,issues);
+        h+=renderBayt(bayts[i],bayts.length>1?i+1:0,true,issues,meter);
       }
       if(lines.length%2===1){
         h+='<div class="hint">السطر الأخير فردي — عالجه كشطر مستقل</div>';
-        h+=single(readings(lines[lines.length-1]));
+        h+=single(readings(lines[lines.length-1]),lines[lines.length-1]);
       }
     }
   }else{
     if(lines.length>1){
       lines.forEach((line,i)=>{
         h+='<div class="sh-header">الشطر '+(i+1)+'</div>';
-        h+=single(readings(line));
+        h+=single(readings(line),line);
       });
     }else{
-      h+=single(readings(lines[0]));
+      h+=single(readings(lines[0]),lines[0]);
     }
   }
   resultEl.innerHTML=h;
@@ -1578,6 +1670,7 @@ function render(){
       const w=b.dataset.word,ch=b.dataset.choice;
       if(ch==='reset')rawiOverride.delete(w);
       else rawiOverride.set(w,ch);
+      saveRawiChoices();
       render();
     });
   });
@@ -1610,7 +1703,7 @@ function renderWriteExercise(){
   const complete1=!best.s1.r.sym.includes('?'),complete2=!best.s2.r.sym.includes('?');
   const exact=best.d===0&&complete1&&complete2;
   const line=(name,hit,alignment,complete)=>{
-    const note=!complete?'<div class="write-muted">التوثيق ناقص</div>':
+    const note=!complete?'<div class="write-muted">'+missingText(name==='الصدر'?sadr:ajz)+'</div>':
       alignment.badSym.size?'<div class="write-bad">مواضع الوزن المخالفة ملوّنة بالأحمر.</div>':'<div class="write-good">✓ هذا الجزء مطابق.</div>';
     return '<div class="write-line"><div class="label">'+name+'</div>'+writing(hit.r,alignment.badSym)+
       '<div class="sym-row" dir="ltr">'+fmt(hit.r.sym)+'</div>'+note+'</div>';
@@ -1636,7 +1729,7 @@ function renderWriteExercise(){
       ' · التأسيس: '+esc(q.taasis||'لا يظهر')+' · الوصل: '+esc(q.wasl||'لا يظهر')+' · الخروج: '+esc(q.khuruj||'لا يظهر')+'</div>';
     if(failures.length)html+='<div class="write-bad">مخالفة شروط القافية: '+failures.map(x=>esc(x[0])).join('، ')+'</div>';
     else html+='<div class="write-good">✓ لا توجد مخالفة للشروط التي حددتها.</div>';
-    if(q.hasUncertainty)html+='<div class="write-muted">التوثيق ناقص</div>';
+    if(q.hasUncertainty)html+='<div class="write-muted">«'+esc(q.uncertaintyInfo.letter)+'» في آخر البيت يحتمل الروي والوصل.</div>';
     html+='</div>';
   }else html+='<div class="write-bad">تعذر تحليل قافية العجز؛ تأكد من إدخال كلمة النهاية وتشكيلها.</div>';
   out.innerHTML=html;addCorners();
@@ -1689,8 +1782,8 @@ $('nb-import').addEventListener('change',e=>{
 
 /* ============ الأحداث ============ */
 let timer;
-inputEl.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,150);});
-$('clear').addEventListener('click',()=>{editingId=null;for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value='';inputEl.value='';render();inputEl.focus();});
+inputEl.addEventListener('input',()=>{saveDraft();clearTimeout(timer);timer=setTimeout(render,150);});
+$('clear').addEventListener('click',()=>{editingId=null;for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value='';inputEl.value='';saveDraft();render();inputEl.focus();});
 function toggle(id,fn){const b=$(id);b.addEventListener('click',()=>{fn(b);render();});}
 toggle('mode-toggle',b=>{syllabicMode=!syllabicMode;b.querySelector('.btn-label').textContent=syllabicMode?'الترميز: ب –':'الترميز: / o';});
 const VIEW_MODES=['shatr','bayt','poem'];
@@ -1708,6 +1801,8 @@ $('card-save').addEventListener('click',()=>runCardAction($('card-save'),'save')
 $('card-share').addEventListener('click',()=>runCardAction($('card-share'),'share'));
 
 migrateStorage();
+restoreDraft();
+WRITE_IDS.forEach(id=>{$(id).addEventListener('input',saveDraft);$(id).addEventListener('change',saveDraft);});
 render();
 })();
 </script>
