@@ -288,6 +288,21 @@ textarea::placeholder{color:var(--violet)}
 .view-edit{width:100%;min-height:300px;background:var(--panel);color:var(--beige);border:1px solid var(--violet);border-radius:12px;padding:12px;font:17px/2 'Amiri',serif}
 .saved-info{cursor:pointer}
 
+/* ====== الصفحة الرئيسية ====== */
+#home{position:fixed;inset:0;z-index:700;overflow-y:auto;background:var(--bg);
+  padding:calc(30px + max(24px,env(safe-area-inset-top))) 18px calc(26px + env(safe-area-inset-bottom))}
+.home-content{max-width:460px;margin:auto}
+.home-logo{display:block;width:min(64%,250px);height:auto;margin:14px auto 0}
+.home-stage{position:relative;height:250px;margin:6px -18px;overflow:hidden;touch-action:none;
+  display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
+.home-name{position:relative;z-index:2;margin:0;pointer-events:none;font:700 76px/1.8 'Aref Ruqaa','Amiri',serif;
+  color:var(--beige);text-shadow:0 0 16px var(--bg),0 0 30px var(--bg)}
+.piece{position:absolute;left:0;top:0;height:74px;width:auto;opacity:.55;pointer-events:none;will-change:transform}
+.piece[data-piece="seen"]{height:66px}
+.home-menu{display:flex;flex-direction:column;gap:11px}
+.home-menu .btn{flex:none;width:100%;min-height:54px}
+.home-menu .btn .btn-label{font-size:16px}
+
 /* ====== شاشة الافتتاح ====== */
 body.splash-active{overflow:hidden}
 #intro-splash{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;
@@ -326,6 +341,22 @@ body.splash-active{overflow:hidden}
 </div>
 
 
+<div id="home">
+  <div class="home-content">
+    <svg class="home-logo" viewBox="690 850 955 365" role="img" aria-label="شعار سَمْت"><g fill="#E6D3B3"><path d="M1596 867h29L1523 1199h-30z"/><path d="M1419 867h29L1346 1199h-30z"/><path d="M1241 867h29L1168 1199h-30z"/></g><g fill="#B5233F"><path d="M931 1187h31L1009 1037L996 975z"/><path fill-rule="evenodd" d="M994 989a84.5 84.5 0 1 0 169 0a84.5 84.5 0 1 0-169 0M1029.5 989a49 54 0 1 0 98 0a49 54 0 1 0-98 0"/></g><g fill="#8E6FC1"><path d="M908 867h29L835 1199h-30z"/><path fill-rule="evenodd" d="M751 916a49 49 0 1 0 98 0a49 49 0 1 0-98 0M769 916a31 29 15 1 0 62 0a31 29 15 1 0-62 0"/><path fill-rule="evenodd" d="M708 1080a49 49 0 1 0 98 0a49 49 0 1 0-98 0M726 1080a31 29 15 1 0 62 0a31 29 15 1 0-62 0"/></g></svg>
+    <div class="home-stage" id="home-stage">
+      <svg class="piece" data-piece="seen" viewBox="1140 867 490 332" fill="#E6D3B3" aria-hidden="true"><path d="M1596 867h29L1523 1199h-30z"/><path d="M1419 867h29L1346 1199h-30z"/><path d="M1241 867h29L1168 1199h-30z"/></svg><svg class="piece" data-piece="meem" viewBox="930 903 235 286" fill="#B5233F" aria-hidden="true"><path d="M931 1187h31L1009 1037L996 975z"/><path fill-rule="evenodd" d="M994 989a84.5 84.5 0 1 0 169 0a84.5 84.5 0 1 0-169 0M1029.5 989a49 54 0 1 0 98 0a49 54 0 1 0-98 0"/></svg><svg class="piece" data-piece="ta" viewBox="706 864 233 336" fill="#8E6FC1" aria-hidden="true"><path d="M908 867h29L835 1199h-30z"/><path fill-rule="evenodd" d="M751 916a49 49 0 1 0 98 0a49 49 0 1 0-98 0M769 916a31 29 15 1 0 62 0a31 29 15 1 0-62 0"/><path fill-rule="evenodd" d="M708 1080a49 49 0 1 0 98 0a49 49 0 1 0-98 0M726 1080a31 29 15 1 0 62 0a31 29 15 1 0-62 0"/></svg>
+      <h2 class="home-name">سَمْت</h2>
+    </div>
+    <div class="home-menu">
+      <button class="btn" data-go="analyze"><span class="btn-label">تحليل الشعر</span></button>
+      <button class="btn" data-go="write"><span class="btn-label">كتابة قصيدة</span></button>
+      <button class="btn" data-go="mishtar"><span class="btn-label">مِشْطَر</span></button>
+      <button class="btn" data-go="saved"><span class="btn-label">القصائد المحفوظة</span></button>
+    </div>
+  </div>
+</div>
+
 <button id="side-toggle" class="side-toggle" aria-label="القائمة">
   <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
     <circle cx="12" cy="5" r="2"/>
@@ -338,6 +369,10 @@ body.splash-active{overflow:hidden}
   <div class="side-header">
     <div class="side-title">سَمْت</div>
     <button id="side-close" class="side-close">×</button>
+  </div>
+
+  <div class="side-section">
+    <button id="open-home" class="btn side-wide"><span class="btn-label">الصفحة الرئيسية</span></button>
   </div>
 
   <div class="side-section">
@@ -1649,7 +1684,7 @@ function showInAnalyzer(text,id){
   inputEl.value=text;editingId=id;
   viewMode=toBayts(text).length>1?'poem':'bayt';
   $('verse-toggle').querySelector('.btn-label').textContent=VIEW_LABELS[viewMode];
-  for(const p of ['mishtar-page','view-page','saved-page'])$(p).style.display='none';
+  for(const p of ['home','mishtar-page','view-page','saved-page'])$(p).style.display='none';
   saveDraft();render();window.scrollTo(0,0);
 }
 
@@ -2065,6 +2100,47 @@ $('v-edit').addEventListener('click',()=>{
 });
 try{const d=JSON.parse(localStorage.getItem(KEY_TASHTIR));if(d&&d.halves)M=d;}catch(e){}
 if(!M.poet)M.poet=loadDefaultPoet();
+
+/* ============ الصفحة الرئيسية: أجزاء الشعار تطفو وتهرب من الإصبع ============ */
+const home=$('home'),stage=$('home-stage');
+const calm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const floats=[...stage.querySelectorAll('.piece')].map((el,i)=>({el,i,x:null,y:0,vx:0,vy:0,ax:[.76,.5,.22][i],ay:[.36,.7,.44][i]}));
+let finger=null,frame=0;
+function step(t){
+  if(home.style.display==='none'){frame=0;return;}
+  const W=stage.clientWidth,H=stage.clientHeight;
+  for(const f of floats){
+    const w=f.el.clientWidth||60,h=f.el.clientHeight||70;
+    const tx=W*f.ax+(calm?0:Math.sin(t/1700+f.i*2.1)*26),ty=H*f.ay+(calm?0:Math.cos(t/1300+f.i*1.7)*22);
+    if(f.x===null){f.x=tx;f.y=ty;}
+    f.vx+=(tx-f.x)*.006;f.vy+=(ty-f.y)*.006;
+    if(finger){
+      const dx=f.x-finger.x,dy=f.y-finger.y,d=Math.hypot(dx,dy)||1,R=130;
+      if(d<R){const push=(1-d/R)*2.6;f.vx+=dx/d*push;f.vy+=dy/d*push;}
+    }
+    f.vx*=.93;f.vy*=.93;f.x+=f.vx;f.y+=f.vy;
+    if(f.x<w/2){f.x=w/2;f.vx=Math.abs(f.vx)*.7;}else if(f.x>W-w/2){f.x=W-w/2;f.vx=-Math.abs(f.vx)*.7;}
+    if(f.y<h/2){f.y=h/2;f.vy=Math.abs(f.vy)*.7;}else if(f.y>H-h/2){f.y=H-h/2;f.vy=-Math.abs(f.vy)*.7;}
+    /* تمدّد رخو مع السرعة، كأنه كيس ماء */
+    const speed=Math.min(Math.hypot(f.vx,f.vy),12),a=Math.atan2(f.vy,f.vx),k=speed*.025;
+    f.el.style.transform='translate('+(f.x-w/2)+'px,'+(f.y-h/2)+'px) rotate('+a+'rad) scale('+(1+k)+','+(1-k*.7)+') rotate('+(-a)+'rad) rotate('+(f.vx*2)+'deg)';
+  }
+  frame=requestAnimationFrame(step);
+}
+const startFloat=()=>{if(!frame)frame=requestAnimationFrame(step);};
+const touch=e=>{const r=stage.getBoundingClientRect();finger={x:e.clientX-r.left,y:e.clientY-r.top};};
+stage.addEventListener('pointerdown',touch);
+stage.addEventListener('pointermove',touch);
+for(const ev of ['pointerup','pointercancel','pointerleave'])stage.addEventListener(ev,()=>finger=null);
+home.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
+  const go=b.dataset.go;
+  if(go==='analyze'){home.style.display='none';window.scrollTo(0,0);}
+  else $({write:'open-write',mishtar:'open-mishtar',saved:'open-saved'}[go]).click();
+}));
+$('open-home').addEventListener('click',()=>{
+  sidePanel.classList.remove('open');home.style.display='block';startFloat();
+});
+startFloat();
 
 migrateStorage();
 restoreDraft();
