@@ -127,6 +127,18 @@ textarea::placeholder{color:var(--violet)}
 .fvar{font-size:12px;color:var(--violet);margin-top:2px}
 .foot.role-hashw{border-top-color:var(--violet)}
 .foot.role-arud{border-top-color:var(--crimson)}
+.foot{transition:border-color .18s ease,background-color .18s ease}
+.foot-info-toggle{display:block;width:100%;margin-top:8px;padding:5px 7px;border:1px solid rgba(142,111,193,.42);
+  border-radius:7px;background:rgba(13,10,20,.34);color:var(--violet);font:12px 'Noto Naskh Arabic',serif;cursor:pointer}
+.foot-info-toggle:active{background:rgba(142,111,193,.18)}
+.foot-detail{display:none;margin-top:8px;padding:8px;border-radius:8px;background:rgba(13,10,20,.52);
+  border:1px dashed rgba(142,111,193,.55);font-size:12px;line-height:1.8;text-align:right;color:var(--beige)}
+.foot-detail.open{display:block}
+.analysis-legend{display:flex;flex-wrap:wrap;gap:7px 14px;align-items:center;margin:0 0 10px;padding:8px 10px;
+  border-radius:9px;background:rgba(13,10,20,.42);font-size:12px;color:var(--beige)}
+.analysis-legend span{display:inline-flex;align-items:center;gap:5px}
+.analysis-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--violet)}
+.analysis-legend i.bad{background:var(--err)}
 .parts{margin-top:12px;padding-top:9px;border-top:1px solid var(--crimson);text-align:right}
 .parts-list{display:flex;flex-wrap:wrap;gap:5px}
 .part{padding:5px 8px;border-radius:7px;background:var(--panel);
@@ -300,8 +312,12 @@ textarea::placeholder{color:var(--violet)}
   color:#E6D3B3;letter-spacing:.025em;text-shadow:0 3px 20px rgba(230,211,179,.16)}
 .home-brand::after{content:'سَمْت';position:absolute;inset:0;color:transparent;background:linear-gradient(105deg,transparent 25%,rgba(255,246,220,.05) 39%,#fff0c8 49%,rgba(255,246,220,.1) 58%,transparent 72%);
   background-size:240% 100%;background-position:130% 0;background-clip:text;-webkit-background-clip:text;
-  animation:brandShine 4.8s ease-in-out infinite;pointer-events:none}
-@keyframes brandShine{0%,58%{background-position:130% 0}82%,100%{background-position:-30% 0}}
+  animation:brandShine 8s ease-in-out infinite;pointer-events:none}
+@keyframes brandShine{0%,72%{background-position:130% 0}91%,100%{background-position:-30% 0}}
+.home-menu .btn{transition:transform .16s ease,border-color .18s ease,background-color .18s ease,box-shadow .18s ease}
+.home-menu .btn:active{transform:scale(.975);background:rgba(158,27,50,.32);box-shadow:0 2px 10px rgba(158,27,50,.12)}
+.home-menu .btn:focus-visible{outline:2px solid var(--beige);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.home-brand::after{animation:none}.home-menu .btn{transition:none}}
 /* تظل الحركة الرئيسية متوقفة حتى تنتهي شاشة الافتتاح */
 .home-menu{position:absolute;z-index:5;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));
   transform:translateX(-50%);width:min(86vw,390px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -956,15 +972,21 @@ function writing(reading,bad){
 function shatrView(hit){
   const {r,p}=hit,a=align(r.sym,p.feet);
   let h=block('الكتابة العروضية',writing(r,a.badSym)+'<div class="sym-row" dir="ltr">'+fmt(r.sym)+'</div>'+
-    (r.sym.includes('?')?'<div class="note">بعض الحروف غير مشكولة (المعلَّمة بالأحمر)</div>':'')+
-    (a.badSym.size?'<div class="note">الخط الأحمر: موضع مخالفة الوزن</div>':''));
+    '<div class="analysis-legend"><span><i></i> المقاطع السليمة</span><span><i class="bad"></i> موضع اختلاف الوزن أو نقص التشكيل</span></div>'+
+    (r.sym.includes('?')?'<div class="note">الأحمر هنا يدل على حرف يحتاج إلى تشكيل.</div>':'')+
+    (a.badSym.size?'<div class="note">الأحمر في الكتابة العروضية يحدد موضع الاختلاف عن قالب البحر.</div>':''));
   h+=block('التفعيلات على قالب البحر','<div class="feet">'+p.feet.map((f,i)=>{
     const end=i===p.feet.length-1,role=end?(p.pos==='تصريع'?'ضرب (تصريع)':p.pos==='شطر'?'ضرب':p.pos):'حشو';
-    const bad=a.badFoot.has(i);
+    const bad=a.badFoot.has(i),actual=fmt(a.got[i]||'');
+    const detail='التفعيلة الأصلية: '+f.form+' · صورتها المقطعية: '+fmt(f.code)+' · الموقع: '+role+
+      (a.got[i]?' · المقروء في النص: '+actual:' · لم يقابلها مقطع واضح في النص')+
+      (bad?' · يوجد اختلاف في هذا الموضع؛ راجع الكتابة العروضية أعلاه.':' · لم يظهر اختلاف في هذه التفعيلة.');
     return '<div class="foot '+(end?'role-arud':'role-hashw')+'"'+(bad?' style="border-color:var(--err)"':'')+'>'+
       '<div class="fsym" dir="ltr">'+fmt(f.code)+'</div><div class="fform">'+esc(f.form)+'</div>'+
       '<div class="fvar">'+role+' · '+esc(f.ch)+'</div>'+
-      (bad?'<div class="note">المقروء: <span dir="ltr">'+(fmt(a.got[i])||'∅')+'</span></div>':'')+parts(f.code)+'</div>';
+      (bad?'<div class="note">المقروء: <span dir="ltr">'+(actual||'∅')+'</span></div>':'')+parts(f.code)+
+      '<button type="button" class="foot-info-toggle" aria-expanded="false" data-foot-toggle="'+i+'">تفصيل التفعيلة</button>'+
+      '<div class="foot-detail" data-foot-detail="'+i+'">'+esc(detail)+'</div></div>';
   }).join('')+'</div>');
   if(r.used.length)h+=block('القواعد المطبقة',r.used.map(x=>'<span class="rule-tag used">'+x+'</span>').join(' '));
   return h;
@@ -1934,6 +1956,16 @@ function render(){
     openMishtar({input:inputEl.value,title:p?p.title:'',poet:p?p.poet:loadDefaultPoet(),cut:'sadr',halves:{},id:null});
   });
 
+  document.querySelectorAll('.foot-info-toggle').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const detail=resultEl.querySelector('[data-foot-detail="'+b.dataset.footToggle+'"]');
+      if(!detail)return;
+      const open=!detail.classList.contains('open');
+      detail.classList.toggle('open',open);
+      b.setAttribute('aria-expanded',String(open));
+      b.textContent=open?'إخفاء التفصيل':'تفصيل التفعيلة';
+    });
+  });
   document.querySelectorAll('.qafiya-choice').forEach(b=>{
     b.addEventListener('click',()=>{
       const w=b.dataset.word,ch=b.dataset.choice;
@@ -2116,29 +2148,29 @@ const floats=[],rand=(a,b)=>a+Math.random()*(b-a);
 function addPiece(i){
  const sh=shapes[i%3],el=document.createElementNS('http://www.w3.org/2000/svg','svg');
  el.setAttribute('viewBox',sh.view);el.setAttribute('class','piece');el.setAttribute('aria-hidden','true');
- const size=rand(11,22);el.style.setProperty('--piece-size',size+'px');
- el.style.setProperty('--piece-opacity',rand(.34,.7).toFixed(2));el.setAttribute('fill',sh.color);
+ const size=rand(10,19);el.style.setProperty('--piece-size',size+'px');
+ el.style.setProperty('--piece-opacity',rand(.28,.58).toFixed(2));el.setAttribute('fill',sh.color);
  sh.paths.forEach(d=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);el.appendChild(p);});
  stage.appendChild(el);
  floats.push({el,size,x:rand(0,Math.max(1,stage.clientWidth)),y:rand(0,Math.max(1,stage.clientHeight)),
-  vx:rand(-.34,.34),vy:rand(-.3,.3),phase:rand(0,Math.PI*2)});
+  vx:rand(-.24,.24),vy:rand(-.22,.22),phase:rand(0,Math.PI*2)});
 }
 let piecesCreated=false;
-function initFloat(){if(!piecesCreated){for(let i=0;i<36;i++)addPiece(i);piecesCreated=true;}startFloat();}
+function initFloat(){if(!piecesCreated){for(let i=0;i<30;i++)addPiece(i);piecesCreated=true;}startFloat();}
 let finger=null,lastTime=0,frame=0;
 function step(t){
  if(home.style.display==='none'){frame=0;lastTime=0;return;}
  const W=stage.clientWidth,H=stage.clientHeight,dt=Math.min((t-(lastTime||t))/16.67,2.2);lastTime=t;
  for(const f of floats){
   f.phase+=.012*dt;
-  f.vx+=Math.sin(f.phase*.73+f.y*.012)*.009*dt;
-  f.vy+=Math.cos(f.phase*.61+f.x*.01)*.008*dt;
+  f.vx+=Math.sin(f.phase*.73+f.y*.012)*.006*dt;
+  f.vy+=Math.cos(f.phase*.61+f.x*.01)*.005*dt;
   if(finger){
    const dx=f.x-finger.x,dy=f.y-finger.y,d=Math.hypot(dx,dy)||.01,R=finger.down?190:105;
    if(d<R){const force=(1-d/R)*(finger.down ? .95 : .34);f.vx+=dx/d*force*dt;f.vy+=dy/d*force*dt;}
   }
   f.vx*=Math.pow(.994,dt);f.vy*=Math.pow(.994,dt);
-  const max=finger&&finger.down?8:1.55,speed=Math.hypot(f.vx,f.vy);
+  const max=finger&&finger.down?7:1.2,speed=Math.hypot(f.vx,f.vy);
   if(speed>max){f.vx=f.vx/speed*max;f.vy=f.vy/speed*max;}
   f.x+=f.vx*dt;f.y+=f.vy*dt;
   const pad=f.size*.65;
