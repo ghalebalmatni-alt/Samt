@@ -1876,9 +1876,15 @@ function render(){
       h+=single(readings(lines[0]),lines[0]);
     }
   }
-  if(viewMode!=='shatr'&&lines.length>1)h+='<div class="tool-row"><button class="btn" id="to-mishtar"><span class="btn-label">تشطير</span></button></div>';
+  if(viewMode!=='shatr'&&lines.length>1)h+='<div class="tool-row"><button class="btn" id="to-mishtar"><span class="btn-label">تشطير</span></button>'+
+    (viewMode==='poem'?'<button class="btn" id="poem-pdf"><span class="btn-label">كتيّب PDF</span></button>':'')+'</div>';
   resultEl.innerHTML=h;
   addCorners();
+  const pp=$('poem-pdf');
+  if(pp)pp.addEventListener('click',()=>{
+    const p=loadNotebook().find(x=>x.id===editingId);
+    saveBooklet(pp,p?p.title:'',(p&&p.poet)||loadDefaultPoet(),toBayts(inputEl.value).filter(b=>b[1]),-1);
+  });
   const tm=$('to-mishtar');
   if(tm)tm.addEventListener('click',()=>{
     const p=loadNotebook().find(x=>x.id===editingId);
