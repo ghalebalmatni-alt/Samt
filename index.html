@@ -273,6 +273,21 @@ textarea::placeholder{color:var(--violet)}
 .write-qafiya{border-top:1px solid var(--crimson);margin-top:14px;padding-top:10px}
 @media(max-width:420px){.write-grid{grid-template-columns:1fr}}
 
+/* ====== مشطر وعرض المحفوظات ====== */
+.side-wide{display:block;width:100%;flex:none;min-height:46px}
+.tool-row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tool-row .btn{min-width:110px}
+.half{background:var(--panel);border:1px solid var(--crimson);border-radius:8px;padding:8px 11px;margin:6px 0}
+.half small{color:var(--violet);font-weight:700}
+.half .val{font:20px/1.9 'Amiri',serif}
+.half textarea{width:100%;background:transparent;border:0;outline:0;resize:none;overflow:hidden;color:var(--beige);font:20px/1.9 'Amiri',serif}
+.half.mine{border-style:dashed;border-color:var(--violet)}
+.poem-view{border:1px solid var(--crimson);border-radius:13px;background:var(--panel);padding:16px 10px;text-align:center;font:18px/2.1 'Amiri',serif}
+.poem-view .bayt{padding:9px 0;border-bottom:1px dashed rgba(158,27,50,.5)}
+.poem-view .bayt:last-child{border-bottom:0}
+.view-edit{width:100%;min-height:300px;background:var(--panel);color:var(--beige);border:1px solid var(--violet);border-radius:12px;padding:12px;font:17px/2 'Amiri',serif}
+.saved-info{cursor:pointer}
+
 /* ====== شاشة الافتتاح ====== */
 body.splash-active{overflow:hidden}
 #intro-splash{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;
@@ -340,6 +355,11 @@ body.splash-active{overflow:hidden}
   </div>
 
   <div class="side-section">
+    <div class="label">التشطير</div>
+    <button id="open-mishtar" class="btn side-wide"><span class="btn-label">مِشْطَر</span></button>
+  </div>
+
+  <div class="side-section">
     <div class="label">النسخ الاحتياطي</div>
     <div class="nb-actions">
       <button class="btn" id="nb-export"><span class="btn-label">تصدير JSON</span></button>
@@ -378,6 +398,42 @@ body.splash-active{overflow:hidden}
     </div>
     <div id="write-result" class="write-result">
       <div class="hint">اختر البحر وابدأ بكتابة البيت مشكولًا.</div>
+    </div>
+  </div>
+</div>
+
+<div id="mishtar-page" class="write-page" style="display:none">
+  <div class="write-content">
+    <div class="page-header">
+      <h2>مِشْطَر</h2>
+      <button id="m-close" class="side-close" aria-label="العودة إلى سَمْت">×</button>
+    </div>
+    <div class="write-field"><label for="m-title">العنوان</label><input id="m-title"></div>
+    <div class="write-field"><label for="m-poet">اسم الشاعر</label><input id="m-poet"></div>
+    <div class="write-field"><label for="m-input">الأصل</label><textarea id="m-input" placeholder="كتابة القصيدة…" spellcheck="false"></textarea></div>
+    <div class="tool-row"><button class="btn" id="m-cut"><span class="btn-label">تشطير بالصدر</span></button><button class="btn" id="m-clear"><span class="btn-label">مسح</span></button></div>
+    <div id="m-result"></div>
+    <div class="tool-row">
+      <button class="btn" id="m-analyze"><span class="btn-label">تحليل التشطير</span></button>
+      <button class="btn" id="m-save"><span class="btn-label">حفظ</span></button>
+      <button class="btn" id="m-pdf"><span class="btn-label">كتيّب PDF</span></button>
+      <button class="btn" id="m-back"><span class="btn-label">العودة إلى سَمْت</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="view-page" class="write-page" style="display:none">
+  <div class="write-content">
+    <div class="page-header">
+      <h2 id="v-title"></h2>
+      <button id="v-close" class="side-close" aria-label="إغلاق">×</button>
+    </div>
+    <div class="write-muted" id="v-poet"></div>
+    <div id="v-body"></div>
+    <div class="tool-row">
+      <button class="btn" id="v-edit"><span class="btn-label">تعديل</span></button>
+      <button class="btn" id="v-info"><span class="btn-label">إظهار المعلومات</span></button>
+      <button class="btn" id="v-pdf"><span class="btn-label">كتيّب PDF</span></button>
     </div>
   </div>
 </div>
@@ -1251,29 +1307,15 @@ function renderSavedPage(){
     if(p.bahr)meta.push('البحر: '+esc(p.bahr));
     if(p.rawi)meta.push('الروي: '+esc(p.rawi));
     return '<div class="saved-item">'+
-      '<div class="saved-info">'+
-      '<div class="saved-title">'+esc(p.title||'بلا عنوان')+'</div>'+
+      '<div class="saved-info" data-open="'+esc(p.id)+'">'+
+      '<div class="saved-title">'+esc(p.title||'بلا عنوان')+(p.type==='tashtir'?' · تشطير':'')+'</div>'+
       meta.map(m=>'<div class="saved-meta">'+m+'</div>').join('')+
       '</div>'+
       '<div class="saved-item-actions">'+
-      '<button class="btn" data-open="'+esc(p.id)+'"><span class="btn-label">فتح</span></button>'+
       '<button class="btn" data-del="'+esc(p.id)+'"><span class="btn-label">حذف</span></button>'+
       '</div></div>';
   }).join('');
   addCorners();
-}
-
-function savedOpen(id){
-  const arr=loadNotebook();
-  const p=arr.find(x=>x.id===id);
-  if(!p)return;
-  inputEl.value=p.text;
-  editingId=id;
-  saveDraft();
-  for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value=p[k]||'';
-  render();
-  $('saved-page').style.display='none';
-  inputEl.scrollIntoView({behavior:'smooth'});
 }
 
 function savedDelete(id){
@@ -1423,7 +1465,8 @@ function nbImport(file){
           poet:p.poet||'',
           bahr:p.bahr||'',
           rawi:p.rawi||'',
-          text:p.text
+          text:p.text,
+          ...(p.type==='tashtir'&&p.tashtir?{type:'tashtir',tashtir:p.tashtir}:{})
         });
         added++;
       }
@@ -1455,6 +1498,170 @@ function blobToBase64(blob){
     reader.readAsDataURL(blob);
   });
 }
+
+/* ============ كتيّب PDF ============ */
+function toBayts(text){
+  const l=text.split(/\r?\n/).map(x=>x.trim()).filter(x=>parseText(x).length),out=[];
+  for(let i=0;i<l.length;i+=2)out.push([l[i],l[i+1]||'']);
+  return out;
+}
+function poemFacts(bayts){
+  const full=bayts.filter(b=>b[0]&&b[1]);let bahr='غير محدد',rawi='غير محدد';
+  if(full.length){
+    const pairs=full.map(b=>[readings(b[0]),readings(b[1])]);
+    let m=poemMeter(pairs);
+    if(m)bahr=m.bahr+' ('+m.type+')';
+    const r=detectAutoRawi(full.map(b=>analyzeQafiyaEnd(b[1])).filter(q=>q&&q.rawi));
+    if(r)rawi=letterName(r.letter);
+  }
+  return {bahr,rawi};
+}
+function makePdf(pages){
+  const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
+  const add=x=>{const b=typeof x==='string'?enc.encode(x):x;chunks.push(b);len+=b.length;};
+  const obj=(n,...parts)=>{offs[n]=len;add(n+' 0 obj\n');parts.forEach(add);add('\nendobj\n');};
+  add('%PDF-1.4\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids ['+pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] /Count '+pages.length+' >>');
+  pages.forEach((p,i)=>{
+    const n=3+i*3,c='q '+p.w+' 0 0 '+p.h+' 0 0 cm /Im Do Q';
+    obj(n,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+p.w+' '+p.h+'] /Resources << /XObject << /Im '+(n+2)+' 0 R >> >> /Contents '+(n+1)+' 0 R >>');
+    obj(n+1,'<< /Length '+c.length+' >>\nstream\n'+c+'\nendstream');
+    obj(n+2,'<< /Type /XObject /Subtype /Image /Width '+p.w+' /Height '+p.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+p.jpg.length+' >>\nstream\n',p.jpg,'\nendstream');
+  });
+  const x=len,size=3+pages.length*3;
+  add('xref\n0 '+size+'\n0000000000 65535 f \n');
+  for(let i=1;i<size;i++)add(String(offs[i]).padStart(10,'0')+' 00000 n \n');
+  add('trailer\n<< /Size '+size+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF\n');
+  return new Blob(chunks,{type:'application/pdf'});
+}
+/* mine: 0 إن كان شطرك هو الصدر، 1 إن كان العجز، -1 بلا تمييز */
+async function bookletBlob(title,poet,bayts,mine){
+  await Promise.all(['700 46px Amiri','400 40px Amiri','700 30px "Noto Naskh Arabic"'].map(f=>document.fonts.load(f))).catch(()=>{});
+  const logo=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src='icons/android-512.png';});
+  const facts=poemFacts(bayts),W=1080,H=1350,pages=[];
+  for(let at=0;at<bayts.length;at+=3){
+    const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+    x.fillStyle='#0D0A14';x.fillRect(0,0,W,H);
+    x.strokeStyle='#9E1B32';x.lineWidth=3;x.strokeRect(50,50,W-100,H-100);
+    const p1=new Path2D('M1 23V9H4Q4 4 9 4V1H23'),p2=new Path2D('M5 15Q5 5 15 5C10 6 8 9 9 11S12 12 11 9');
+    for(const [cx,cy,fx,fy] of [[55,55,1,1],[W-55,55,-1,1],[55,H-55,1,-1],[W-55,H-55,-1,-1]]){
+      x.save();x.translate(cx,cy);x.scale(fx*50/24,fy*50/24);x.translate(-1,-1);x.lineWidth=1.6;x.stroke(p1);x.stroke(p2);x.restore();
+    }
+    x.textAlign='center';x.textBaseline='middle';x.direction='rtl';
+    const text=(t,y,font,color)=>{x.font=font;x.fillStyle=color;x.fillText(t,W/2,y,900);};
+    const rule=(y,color)=>{x.strokeStyle=color;x.lineWidth=2;x.beginPath();x.moveTo(230,y);x.lineTo(850,y);x.stroke();};
+    if(poet)text(poet,140,'700 46px Amiri','#E6D3B3');
+    if(title)text(title,210,'400 34px Amiri','#8E6FC1');
+    rule(260,'#8E6FC1');
+    bayts.slice(at,at+3).forEach((b,i)=>{
+      const top=320+i*245;
+      b.forEach((half,j)=>{
+        let size=52;x.font='700 52px Amiri';
+        while(size>26&&x.measureText(half).width>900){size-=2;x.font='700 '+size+'px Amiri';}
+        text(half,top+j*95,'700 '+size+'px Amiri',j===mine?'#B9A0E6':'#E6D3B3');
+      });
+      if(i<2&&at+i+1<bayts.length)rule(top+165,'rgba(158,27,50,.6)');
+    });
+    rule(1035,'#9E1B32');
+    text('البحر: '+facts.bahr,1080,'700 30px "Noto Naskh Arabic"','#8E6FC1');
+    text('الروي: '+facts.rawi,1135,'400 28px "Noto Naskh Arabic"','#8E6FC1');
+    /* العلامة المائية في حيّز مستقل أسفل البحر والروي */
+    if(logo)x.drawImage(logo,W/2-27,1175,54,54);
+    text('سَمْت',1260,'400 22px "Noto Naskh Arabic"','#8E6FC1');
+    const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',0.92));
+    if(!blob)throw new Error('تعذر تكوين الصفحة');
+    pages.push({w:W,h:H,jpg:new Uint8Array(await blob.arrayBuffer())});
+  }
+  return makePdf(pages);
+}
+async function saveBooklet(button,title,poet,bayts,mine){
+  if(!bayts.length){alert('لا أبيات للحفظ');return;}
+  button.disabled=true;
+  try{
+    const blob=await bookletBlob(title,poet,bayts,mine),filename='samt-'+Date.now()+'.pdf';
+    const native=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SamtStorage;
+    if(native&&native.saveText){
+      const r=await native.saveText({base64:await blobToBase64(blob),filename,mimeType:'application/pdf'});
+      alert('حُفظ الكتيّب في: '+r.path);
+    }else{
+      const url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }
+  }catch(e){alert('تعذر حفظ الكتيّب. '+((e&&e.message)||''));}
+  finally{button.disabled=false;}
+}
+
+/* ============ مشطر ============ */
+const KEY_TASHTIR='samt:mishtar';
+let M={input:'',title:'',poet:'',cut:'sadr',halves:{},id:null};
+function mStore(){try{localStorage.setItem(KEY_TASHTIR,JSON.stringify(M));}catch(e){}}
+/* أبيات الناتج: شطر الأصل مع شطرك */
+function mBayts(){
+  return toBayts(M.input).map((b,i)=>{
+    const own=(M.halves[i+':'+M.cut]||'').replace(/\s*\n\s*/g,' ').trim();
+    return M.cut==='sadr'?[own,b[1]]:[b[0],own];
+  });
+}
+function mComplete(){
+  const b=mBayts();
+  if(!b.length){alert('النص فارغ');return null;}
+  if(b.some(x=>!x[0]||!x[1])){alert('أكمل الأشطر الناقصة أولًا');return null;}
+  return b;
+}
+function mRender(){
+  $('m-cut').querySelector('.btn-label').textContent=M.cut==='sadr'?'تشطير بالصدر':'تشطير بالعجز';
+  $('m-result').innerHTML=toBayts(M.input).map((b,i)=>{
+    const half=(side,original)=>side===M.cut
+      ?'<div class="half mine"><small>'+(side==='sadr'?'الصدر':'العجز')+' (شطرك)</small><textarea rows="1" data-mkey="'+i+':'+side+'" placeholder="هنا الشطر">'+esc(M.halves[i+':'+side]||'')+'</textarea></div>'
+      :'<div class="half"><small>'+(side==='sadr'?'الصدر':'العجز')+'</small><div class="val">'+esc(original)+'</div></div>';
+    return '<div class="sh-header">البيت '+(i+1)+'</div>'+half('sadr',b[0])+half('ajz',b[1]);
+  }).join('');
+  $('m-result').querySelectorAll('textarea').forEach(t=>{
+    const fit=()=>{t.style.height='auto';t.style.height=t.scrollHeight+'px';};
+    fit();t.addEventListener('input',()=>{M.halves[t.dataset.mkey]=t.value;fit();mStore();});
+  });
+}
+function openMishtar(state){
+  if(state)M=state;
+  sidePanel.classList.remove('open');
+  $('view-page').style.display='none';$('saved-page').style.display='none';
+  $('m-input').value=M.input;$('m-title').value=M.title||'';$('m-poet').value=M.poet||'';
+  $('mishtar-page').style.display='block';
+  mRender();mStore();
+}
+function mSave(){
+  const bayts=mComplete();if(!bayts)return;
+  const arr=loadNotebook(),facts=poemFacts(bayts);
+  const item={title:M.title.trim()||'تشطير',poet:M.poet.trim(),bahr:facts.bahr,rawi:facts.rawi,
+    text:bayts.map(b=>b.join('\n')).join('\n'),type:'tashtir',tashtir:{input:M.input,cut:M.cut,halves:M.halves}};
+  const ix=arr.findIndex(p=>p.id===M.id);
+  const id=ix>=0?M.id:'p'+Date.now()+Math.random().toString(36).slice(2,7);
+  if(ix>=0)arr[ix]={id,...item};else arr.push({id,...item});
+  if(saveNotebook(arr)){M.id=id;mStore();alert('تم الحفظ مع القصائد');}else alert('تعذر الحفظ');
+}
+function showInAnalyzer(text,id){
+  inputEl.value=text;editingId=id;
+  viewMode=toBayts(text).length>1?'poem':'bayt';
+  $('verse-toggle').querySelector('.btn-label').textContent=VIEW_LABELS[viewMode];
+  for(const p of ['mishtar-page','view-page','saved-page'])$(p).style.display='none';
+  saveDraft();render();window.scrollTo(0,0);
+}
+
+/* ============ عرض المحفوظ ============ */
+let viewing=null,viewEditing=false;
+const viewItem=()=>loadNotebook().find(p=>p.id===viewing);
+function renderView(){
+  const p=viewItem();if(!p)return;
+  $('v-title').textContent=p.title||'بلا عنوان';
+  $('v-poet').textContent=p.poet||'';
+  $('v-body').innerHTML=viewEditing
+    ?'<textarea class="view-edit" id="v-text">'+esc(p.text)+'</textarea>'
+    :'<div class="poem-view">'+toBayts(p.text).map(b=>'<div class="bayt">'+b.map(h=>'<div>'+esc(h)+'</div>').join('')+'</div>').join('')+'</div>';
+  $('v-edit').querySelector('.btn-label').textContent=viewEditing?'حفظ التعديل':'تعديل';
+}
+function openView(id){viewing=id;viewEditing=false;renderView();$('view-page').style.display='block';}
 
 async function createPublishImage(sadr,ajz,height,poetName,bahr,rawi){
   await Promise.all([
@@ -1669,8 +1876,14 @@ function render(){
       h+=single(readings(lines[0]),lines[0]);
     }
   }
+  if(viewMode!=='shatr'&&lines.length>1)h+='<div class="tool-row"><button class="btn" id="to-mishtar"><span class="btn-label">تشطير</span></button></div>';
   resultEl.innerHTML=h;
   addCorners();
+  const tm=$('to-mishtar');
+  if(tm)tm.addEventListener('click',()=>{
+    const p=loadNotebook().find(x=>x.id===editingId);
+    openMishtar({input:inputEl.value,title:p?p.title:'',poet:p?p.poet:loadDefaultPoet(),cut:'sadr',halves:{},id:null});
+  });
 
   document.querySelectorAll('.qafiya-choice').forEach(b=>{
     b.addEventListener('click',()=>{
@@ -1774,7 +1987,7 @@ document.addEventListener('click',e=>{
     return;
   }
   const o=e.target.closest('[data-open]');
-  if(o){savedOpen(o.dataset.open);return;}
+  if(o){openView(o.dataset.open);return;}
   const d=e.target.closest('[data-del]');
   if(d){savedDelete(d.dataset.del);return;}
 });
@@ -1807,6 +2020,41 @@ $('save-current').addEventListener('click',quickSaveCurrent);
 $('card-cancel').addEventListener('click',()=>{$('publish-modal').style.display='none';});
 $('card-save').addEventListener('click',()=>runCardAction($('card-save'),'save'));
 $('card-share').addEventListener('click',()=>runCardAction($('card-share'),'share'));
+
+$('open-mishtar').addEventListener('click',()=>openMishtar());
+$('m-input').addEventListener('input',e=>{M.input=e.target.value;mRender();mStore();});
+$('m-title').addEventListener('input',e=>{M.title=e.target.value;mStore();});
+$('m-poet').addEventListener('input',e=>{M.poet=e.target.value;mStore();});
+$('m-cut').addEventListener('click',()=>{M.cut=M.cut==='sadr'?'ajz':'sadr';mRender();mStore();});
+$('m-clear').addEventListener('click',()=>{
+  if(!confirm('مسح التشطير الحالي'))return;
+  openMishtar({input:'',title:'',poet:loadDefaultPoet(),cut:'sadr',halves:{},id:null});
+});
+const mClose=()=>{$('mishtar-page').style.display='none';};
+$('m-close').addEventListener('click',mClose);
+$('m-back').addEventListener('click',mClose);
+$('m-analyze').addEventListener('click',()=>{const b=mComplete();if(b)showInAnalyzer(b.map(x=>x.join('\n')).join('\n'),null);});
+$('m-save').addEventListener('click',mSave);
+$('m-pdf').addEventListener('click',()=>{const b=mComplete();if(b)saveBooklet($('m-pdf'),M.title.trim(),M.poet.trim(),b,M.cut==='sadr'?0:1);});
+$('v-close').addEventListener('click',()=>{$('view-page').style.display='none';renderSavedPage();});
+$('v-info').addEventListener('click',()=>{const p=viewItem();if(p)showInAnalyzer(p.text,p.type==='tashtir'?null:p.id);});
+$('v-pdf').addEventListener('click',()=>{const p=viewItem();if(p)saveBooklet($('v-pdf'),p.title,p.poet,toBayts(p.text),p.tashtir?(p.tashtir.cut==='sadr'?0:1):-1);});
+$('v-edit').addEventListener('click',()=>{
+  const p=viewItem();if(!p)return;
+  if(p.type==='tashtir'&&p.tashtir){
+    openMishtar({...p.tashtir,halves:{...p.tashtir.halves},title:p.title,poet:p.poet,id:p.id});return;
+  }
+  if(viewEditing){
+    const text=$('v-text').value.trim();
+    if(!text){alert('النص فارغ');return;}
+    const arr=loadNotebook();arr.find(x=>x.id===viewing).text=text;
+    if(!saveNotebook(arr)){alert('تعذر الحفظ');return;}
+    if(editingId===viewing){inputEl.value=text;saveDraft();render();}
+  }
+  viewEditing=!viewEditing;renderView();
+});
+try{const d=JSON.parse(localStorage.getItem(KEY_TASHTIR));if(d&&d.halves)M=d;}catch(e){}
+if(!M.poet)M.poet=loadDefaultPoet();
 
 migrateStorage();
 restoreDraft();
