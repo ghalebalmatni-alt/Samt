@@ -32,6 +32,7 @@ textarea#input{width:100%;min-height:105px;resize:vertical;background:var(--pane
   color:var(--beige);border:1px solid var(--crimson);border-radius:14px;padding:15px;
   font-size:22px;line-height:2;font-family:'Amiri',serif;outline:none;transition:.2s}
 textarea#input:focus{border-color:var(--violet)}
+textarea#input.poem-mode{font-size:17px;line-height:1.9;min-height:260px}
 textarea::placeholder{color:var(--violet)}
 
 .side-toggle{position:fixed;top:calc(12px + max(24px, env(safe-area-inset-top)));right:12px;width:42px;height:42px;border-radius:50%;
@@ -408,10 +409,10 @@ body.splash-active{overflow:hidden}
 
 <header>
   <h1>سَمْت</h1>
-  <div class="sub">اكتب الشطر مشكولًا ← يظهر التقطيع والبنية العروضية والتفعيلات</div>
+  <div class="sub">كتابة مشكولة ← يظهر التقطيع والبنية العروضية والتفعيلات</div>
 </header>
 <main>
-  <textarea id="input" placeholder="اكتب الشطر مشكولًا… (سطر لكل شطر، أو سطرين لكل بيت في وضع البيت)" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+  <textarea id="input" placeholder="كتابة الشطر…" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
   <div class="controls">
     <button class="btn" id="clear"><span class="btn-label">مسح</span></button>
     <button class="btn" id="mode-toggle"><span class="btn-label">الترميز: / o</span></button>
@@ -419,7 +420,7 @@ body.splash-active{overflow:hidden}
     <button class="btn active" id="bahr-toggle"><span class="btn-label">البحر المتوقع</span></button>
     <button class="btn" id="save-current"><span class="btn-label">حفظ</span></button>
   </div>
-  <div id="result"><div class="hint">اكتب شطرًا مشكولًا للبدء…</div></div>
+  <div id="result"></div>
 </main>
 
 <div id="publish-modal" class="modal-overlay" style="display:none">
@@ -1368,13 +1369,14 @@ const WRITE_IDS=['write-meter','write-sadr','write-ajz','write-rawi','write-radf
 function saveDraft(){
   try{
     const write={};WRITE_IDS.forEach(id=>write[id]=$(id).value);
-    localStorage.setItem(KEY_DRAFT,JSON.stringify({text:inputEl.value,editingId,write}));
+    localStorage.setItem(KEY_DRAFT,JSON.stringify({text:inputEl.value,editingId,viewMode,write}));
   }catch(e){}
 }
 function restoreDraft(){
   try{
     const d=JSON.parse(localStorage.getItem(KEY_DRAFT));if(!d)return;
     inputEl.value=d.text||'';
+    if(VIEW_MODES.includes(d.viewMode)){viewMode=d.viewMode;$('verse-toggle').querySelector('.btn-label').textContent=VIEW_LABELS[viewMode];}
     editingId=d.editingId||null;
     const p=loadNotebook().find(x=>x.id===editingId);
     if(p)for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value=p[k]||'';
@@ -1608,9 +1610,14 @@ function renderBayt(bayt,index,includeQafiya,issues,meter){
 }
 
 /* ============ العرض الرئيسي ============ */
+function applyMode(){
+  inputEl.placeholder={shatr:'كتابة الشطر…',bayt:'كتابة البيت…',poem:'كتابة القصيدة…'}[viewMode];
+  inputEl.classList.toggle('poem-mode',viewMode==='poem');
+}
 function render(){
+  applyMode();
   const lines=inputEl.value.split(/\r?\n/).map(x=>x.trim()).filter(x=>parseText(x).length);
-  if(!lines.length){resultEl.innerHTML='<div class="hint">اكتب شطرًا مشكولًا للبدء…</div>';return;}
+  if(!lines.length){resultEl.innerHTML='';return;}
   let h='';
 
   if(viewMode==='poem'){
@@ -1792,6 +1799,7 @@ toggle('verse-toggle',b=>{
   const idx=VIEW_MODES.indexOf(viewMode);
   viewMode=VIEW_MODES[(idx+1)%3];
   b.querySelector('.btn-label').textContent=VIEW_LABELS[viewMode];
+  saveDraft();
 });
 toggle('bahr-toggle',b=>{bahrOn=!bahrOn;b.classList.toggle('active',bahrOn);});
 $('save-current').addEventListener('click',quickSaveCurrent);
