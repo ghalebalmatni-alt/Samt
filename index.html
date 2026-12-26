@@ -290,10 +290,18 @@ textarea::placeholder{color:var(--violet)}
 
 /* ====== الصفحة الرئيسية: حقل عائم وعناصر الشعار ====== */
 #home{position:fixed;inset:0;z-index:700;overflow:hidden;background:var(--bg);padding:0}
+#home~#side-toggle{display:none}
 .home-content{position:relative;width:100%;height:100%;max-width:none;margin:0}
 .home-stage{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;z-index:1}
 .piece{position:absolute;left:0;top:0;width:var(--piece-size);height:var(--piece-size);opacity:var(--piece-opacity);
   pointer-events:none;will-change:transform;filter:drop-shadow(0 1px 5px rgba(230,211,179,.08))}
+.home-brand{position:absolute;z-index:4;top:13%;left:50%;transform:translateX(-50%);margin:0;white-space:nowrap;
+  font-family:'Aref Ruqaa','Amiri',serif;font-size:clamp(52px,15vw,78px);font-weight:700;line-height:1.35;
+  color:#E6D3B3;letter-spacing:.025em;text-shadow:0 3px 20px rgba(230,211,179,.16)}
+.home-brand::after{content:'سَمْت';position:absolute;inset:0;color:transparent;background:linear-gradient(105deg,transparent 25%,rgba(255,246,220,.05) 39%,#fff0c8 49%,rgba(255,246,220,.1) 58%,transparent 72%);
+  background-size:240% 100%;background-position:130% 0;background-clip:text;-webkit-background-clip:text;
+  animation:brandShine 4.8s ease-in-out infinite;pointer-events:none}
+@keyframes brandShine{0%,58%{background-position:130% 0}82%,100%{background-position:-30% 0}}
 .home-menu{position:absolute;z-index:5;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));
   transform:translateX(-50%);width:min(86vw,390px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .home-menu .btn{min-width:0;min-height:58px;background:rgba(23,17,31,.88);border-color:rgba(158,27,50,.78);
@@ -342,6 +350,7 @@ body.splash-active{overflow:hidden}
 <div id="home">
   <div class="home-content">
     <div class="home-stage" id="home-stage" aria-label="عناصر زخرفية عائمة مستوحاة من شعار سَمْت"></div>
+    <h1 class="home-brand" lang="ar" dir="rtl">سَمْت</h1>
     <div class="home-menu">
       <button class="btn" data-go="analyze"><span class="btn-label">تحليل الشعر</span></button>
       <button class="btn" data-go="write"><span class="btn-label">كتابة قصيدة</span></button>
@@ -2099,7 +2108,7 @@ if(!M.poet)M.poet=loadDefaultPoet();
 const home=$('home'),stage=$('home-stage');
 const shapes=[
  {view:'0 0 100 70',color:'#E6D3B3',paths:['M92 4h6L72 66h-6z','M58 4h6L38 66h-6z','M24 4h6L4 66h-6z']},
- {view:'0 0 100 100',color:'#B5233F',paths:['M12 88h7L43 43L39 25z','M42 12a29 29 0 1 0 58 0a29 29 0 1 0-58 0M54 12a17 19 0 1 0 34 0a17 19 0 1 0-34 0']},
+ {view:'0 0 100 100',color:'#B5233F',paths:['M12 88h8L48 48L42 39z','M50 12A38 38 0 0 0 50 88L50 70A20 20 0 0 1 50 30Z']},
  {view:'0 0 100 110',color:'#8E6FC1',paths:['M83 4h7L63 105h-7z','M20 20a18 18 0 1 0 36 0a18 18 0 1 0-36 0M27 20a11 11 0 1 0 22 0a11 11 0 1 0-22 0','M4 78a18 18 0 1 0 36 0a18 18 0 1 0-36 0M11 78a11 11 0 1 0 22 0a11 11 0 1 0-22 0']}
 ];
 const floats=[],rand=(a,b)=>a+Math.random()*(b-a);
@@ -2113,7 +2122,8 @@ function addPiece(i){
  floats.push({el,size,x:rand(0,Math.max(1,stage.clientWidth)),y:rand(0,Math.max(1,stage.clientHeight)),
   vx:rand(-.34,.34),vy:rand(-.3,.3),phase:rand(0,Math.PI*2)});
 }
-for(let i=0;i<42;i++)addPiece(i);
+let piecesCreated=false;
+function initFloat(){if(!piecesCreated){for(let i=0;i<36;i++)addPiece(i);piecesCreated=true;}startFloat();}
 let finger=null,lastTime=0,frame=0;
 function step(t){
  if(home.style.display==='none'){frame=0;lastTime=0;return;}
@@ -2150,8 +2160,8 @@ home.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
  if(go==='analyze'){home.style.display='none';window.scrollTo(0,0);}
  else $({write:'open-write',mishtar:'open-mishtar',saved:'open-saved'}[go]).click();
 }));
-$('open-home').addEventListener('click',()=>{sidePanel.classList.remove('open');home.style.display='block';startFloat();});
-startFloat();
+$('open-home').addEventListener('click',()=>{sidePanel.classList.remove('open');home.style.display='block';initFloat();});
+document.addEventListener('samt-splash-done',initFloat);
 
 migrateStorage();
 restoreDraft();
@@ -2162,9 +2172,9 @@ render();
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');</script>
 <script>
 (()=>{const splash=document.getElementById('intro-splash');if(!splash)return;
-  const delay=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?650:2300;
+  const delay=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?900:3000;
   window.setTimeout(()=>{splash.classList.add('is-leaving');document.body.classList.remove('splash-active');
-    window.setTimeout(()=>splash.remove(),950);
+    window.setTimeout(()=>{splash.remove();document.dispatchEvent(new Event('samt-splash-done'));},950);
   },delay);
 })();
 </script>
