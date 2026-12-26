@@ -302,6 +302,7 @@ textarea::placeholder{color:var(--violet)}
   background-size:240% 100%;background-position:130% 0;background-clip:text;-webkit-background-clip:text;
   animation:brandShine 4.8s ease-in-out infinite;pointer-events:none}
 @keyframes brandShine{0%,58%{background-position:130% 0}82%,100%{background-position:-30% 0}}
+/* تظل الحركة الرئيسية متوقفة حتى تنتهي شاشة الافتتاح */
 .home-menu{position:absolute;z-index:5;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));
   transform:translateX(-50%);width:min(86vw,390px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .home-menu .btn{min-width:0;min-height:58px;background:rgba(23,17,31,.88);border-color:rgba(158,27,50,.78);
