@@ -296,7 +296,7 @@ body.splash-active{overflow:hidden}
 .intro-corner.br{bottom:20px;right:20px;transform:scale(-1,-1)}
 @media(prefers-reduced-motion:reduce){#intro-splash{transition:none}}
 </style></head>
-<body class="splash-active">\n
+<body class="splash-active">
 <div id="intro-splash" aria-label="سَمْت">
   <div class="intro-corner tl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M1 23V9H4Q4 4 9 4V1H23"/><path d="M5 15Q5 5 15 5C10 6 8 9 9 11S12 12 11 9"/></svg></div>
   <div class="intro-corner tr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M1 23V9H4Q4 4 9 4V1H23"/><path d="M5 15Q5 5 15 5C10 6 8 9 9 11S12 12 11 9"/></svg></div>
@@ -342,7 +342,7 @@ body.splash-active{overflow:hidden}
     <div class="label">النسخ الاحتياطي</div>
     <div class="nb-actions">
       <button class="btn" id="nb-export"><span class="btn-label">تصدير JSON</span></button>
-      <label class="btn" for="nb-import"><span class="btn-label">استيراد JSON</span><input type="file" id="nb-import" accept=".json" style="display:none"></label>
+      <label class="btn" for="nb-import"><span class="btn-label">استيراد JSON</span><input type="file" id="nb-import" accept=".json,application/json" style="display:none"></label>
     </div>
   </div>
 </aside>
@@ -801,7 +801,7 @@ function addCorners(){
 }
 addCorners();
 
-const esc=s=>String(s).replace(/[&<>]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[x]));
+const esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 function fmt(code){
   if(String(code).includes('?'))return 'التوثيق ناقص';
   if(!syllabicMode)return code;
@@ -1241,13 +1241,10 @@ function savedSaveForm(){
   if(ix>=0){arr[ix]={...arr[ix],title,poet,bahr,rawi,text};}
   else{
     arr.push({id:'p'+Date.now()+Math.random().toString(36).slice(2,7),title,poet,bahr,rawi,text});
+    ix=arr.length-1;
   }
   if(saveNotebook(arr)){
-    $('sf-title').value='';
-    $('sf-poet').value='';
-    $('sf-bahr').value='';
-    $('sf-rawi').value='';
-    editingId=null;
+    editingId=arr[ix].id;
     renderSavedPage();
   }else alert('تعذر الحفظ');
 }
@@ -1295,17 +1292,29 @@ function quickSaveCurrent(){
     rawi:rawi,
     text:text
   });
-  if(saveNotebook(arr))alert('تم الحفظ');
-  else alert('تعذر الحفظ');
+  if(saveNotebook(arr)){
+    editingId=arr[arr.length-1].id;
+    for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value=arr[arr.length-1][k]||'';
+    alert('تم الحفظ');
+  }else alert('تعذر الحفظ');
 }
 
 let editingId=null;
 
 /* ============ النسخ الاحتياطي ============ */
-function nbExport(){
+async function nbExport(){
   const arr=loadNotebook();
   if(!arr.length){alert('لا شيء للتصدير');return;}
-  const blob=new Blob([JSON.stringify(arr,null,2)],{type:'application/json'});
+  const json=JSON.stringify(arr,null,2);
+  const native=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SamtStorage;
+  if(native&&native.saveText){
+    try{
+      const r=await native.saveText({text:json,filename:'samt-poems-'+Date.now()+'.json'});
+      alert('حُفظت النسخة في: '+r.path);
+    }catch(e){alert('تعذر التصدير. '+((e&&e.message)||''));}
+    return;
+  }
+  const blob=new Blob([json],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
   a.href=url;a.download='samt-poems.json';
@@ -1354,58 +1363,6 @@ function openPublishModal(sadr,ajz,bahr,rawi){
   $('publish-modal').style.display='flex';
 }
 
-async function exportPDF(canvas){
-  return new Promise((resolve,reject)=>{
-    canvas.toBlob(async blob=>{
-      if(!blob){reject(new Error('toBlob failed'));return;}
-      try{
-        const buf=await blob.arrayBuffer();
-        const imgBytes=new Uint8Array(buf);
-        const W=canvas.width,H=canvas.height,imgLen=imgBytes.length;
-        const enc=new TextEncoder();
-        const chunks=[];
-        let offset=0;
-        const offsets={};
-        const addText=str=>{const b=enc.encode(str);chunks.push(b);offset+=b.length;};
-        const addBytes=bytes=>{chunks.push(bytes);offset+=bytes.length;};
-
-        addText('%PDF-1.4\n');
-
-        offsets[1]=offset;
-        addText('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
-
-        offsets[2]=offset;
-        addText('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
-
-        offsets[3]=offset;
-        addText(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n`);
-
-        const content=`q\n${W} 0 0 ${H} 0 0 cm\n/Im1 Do\nQ\n`;
-        offsets[4]=offset;
-        addText(`4 0 obj\n<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
-
-        offsets[5]=offset;
-        addText(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgLen} >>\nstream\n`);
-        addBytes(imgBytes);
-        addText('\nendstream\nendobj\n');
-
-        const xrefOffset=offset;
-        addText(`xref\n0 6\n0000000000 65535 f \n`);
-        for(let i=1;i<=5;i++){
-          addText(`${String(offsets[i]).padStart(10,'0')} 00000 n \n`);
-        }
-        addText(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
-
-        const totalLen=chunks.reduce((a,c)=>a+c.length,0);
-        const out=new Uint8Array(totalLen);
-        let pos=0;
-        for(const c of chunks){out.set(c,pos);pos+=c.length;}
-        resolve(new Blob([out],{type:'application/pdf'}));
-      }catch(e){reject(e);}
-    },'image/jpeg',0.92);
-  });
-}
-
 function blobToBase64(blob){
   return new Promise((resolve,reject)=>{
     const reader=new FileReader();
@@ -1448,8 +1405,7 @@ async function createPublishImage(sadr,ajz,height,poetName,bahr,rawi){
   const bottomY=height-260;
   ctx.fillStyle='#E6D3B3';
   ctx.font='700 46px Amiri';
-  const poet=poetName||'شاعر';
-  ctx.fillText(poet,540,topY,900);
+  if(poetName)ctx.fillText(poetName,540,topY,900);
   ctx.strokeStyle='#8E6FC1';ctx.globalAlpha=.65;ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(260,topY+58);ctx.lineTo(820,topY+58);ctx.stroke();ctx.globalAlpha=1;
 
@@ -1624,9 +1580,6 @@ function render(){
       else rawiOverride.set(w,ch);
       render();
     });
-  });
-  document.querySelectorAll('.publish-btn').forEach(b=>{
-    b.addEventListener('click',()=>openPublishModal(b.dataset.sadr,b.dataset.ajz,b.dataset.bahr,b.dataset.rawi));
   });
 }
 
