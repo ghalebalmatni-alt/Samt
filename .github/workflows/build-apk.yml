@@ -320,8 +320,8 @@ jobs:
           root = Path("www")
           html = (root / "index.html").read_text(encoding="utf-8")
           css = (root / "styles.css").read_text(encoding="utf-8")
-          refs = re.findall(r'<script[^>]+src=["\\']([^"\\']+)', html)
-          refs += re.findall(r'<link[^>]+href=["\\']([^"\\']+)', html)
+          refs = re.findall(r"""<script[^>]+src=["']([^"']+)""", html)
+          refs += re.findall(r"""<link[^>]+href=["']([^"']+)""", html)
           missing = [ref for ref in refs if not ref.startswith(("http://", "https://", "data:")) and not (root / ref).exists()]
           if missing:
               raise SystemExit("Missing packaged assets: " + ", ".join(missing))
