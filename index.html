@@ -74,6 +74,11 @@
   </div>
 
   <div class="side-section">
+    <div class="label">أدوات إضافية</div>
+    <button id="open-lab" class="btn side-wide"><span class="btn-label">مختبر العروض</span></button>
+  </div>
+
+  <div class="side-section">
     <div class="label">النسخ الاحتياطي</div>
     <div class="nb-actions">
       <button class="btn" id="nb-export"><span class="btn-label">تصدير JSON</span></button>
@@ -81,6 +86,57 @@
     </div>
   </div>
 </aside>
+
+<div id="lab-page" class="write-page" style="display:none">
+  <div class="write-content lab-content">
+    <div class="page-header">
+      <h2>مختبر العروض</h2>
+      <button id="lab-close" class="side-close" aria-label="إغلاق">×</button>
+    </div>
+    <div class="lab-intro">تجارب بصرية صغيرة تساعد على جعل التحليل أوضح وأكثر تفاعلاً.</div>
+
+    <section class="lab-card" id="lab-feedback">
+      <h3>التغذية الراجعة</h3>
+      <p>اهتزاز خفيف عند الخطأ ونبضة عند مطابقة الوزن.</p>
+      <div class="lab-feedback-stage"><div id="lab-feedback-message" class="lab-feedback-message">جرّب النتيجة</div></div>
+      <div class="lab-actions">
+        <button class="btn lab-action" id="lab-error"><span class="btn-label">وزن غير مطابق</span></button>
+        <button class="btn lab-action" id="lab-correct"><span class="btn-label">وزن مطابق</span></button>
+      </div>
+    </section>
+
+    <section class="lab-card" id="lab-wheel-card">
+      <h3>عجلة البحور</h3>
+      <p>لفّ العجلة لتصل إلى بحر عشوائي.</p>
+      <div class="lab-wheel-wrap">
+        <div class="lab-wheel-pointer" aria-hidden="true"></div>
+        <canvas id="lab-wheel" width="620" height="620" aria-label="عجلة البحور الستة عشر"></canvas>
+      </div>
+      <div id="lab-wheel-result" class="lab-wheel-result">البحر المختار: —</div>
+      <button class="btn lab-action" id="lab-spin"><span class="btn-label">لفّ العجلة</span></button>
+    </section>
+
+    <section class="lab-card" id="lab-empty-card">
+      <h3>حالة البداية</h3>
+      <p>رسالة متحركة تظهر قبل إدخال البيت.</p>
+      <div class="lab-empty-state"><span class="lab-edit-icon" aria-hidden="true">✎</span><span id="lab-empty-text"></span><span class="lab-caret"></span></div>
+    </section>
+
+    <section class="lab-card" id="lab-progress-card">
+      <h3>مراحل التحليل</h3>
+      <p>مؤشر يوضح تقدم التحليل خطوة بخطوة.</p>
+      <div class="lab-progress-wrap">
+        <div class="lab-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="lab-ring-track" cx="60" cy="60" r="50"/><circle id="lab-ring-progress" class="lab-ring-progress" cx="60" cy="60" r="50"/></svg><span id="lab-progress-number">0%</span></div>
+      </div>
+      <div id="lab-steps" class="lab-steps">
+        <div class="lab-step"><i></i><span>تقطيع النص</span></div>
+        <div class="lab-step"><i></i><span>مطابقة البحر</span></div>
+        <div class="lab-step"><i></i><span>عرض النتيجة</span></div>
+      </div>
+      <button class="btn lab-action" id="lab-run"><span class="btn-label">معاينة مراحل التحليل</span></button>
+    </section>
+  </div>
+</div>
 
 <div id="write-page" class="write-page" style="display:none">
   <div class="write-content">
@@ -218,5 +274,6 @@
 <script src="prosody.js"></script>
 <script src="app.js"></script>
 <script src="app-ui.js"></script>
+<script src="lab.js"></script>
 </body>
 </html>
