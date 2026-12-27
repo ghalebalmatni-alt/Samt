@@ -16,9 +16,17 @@ function progressMarkup(value,label,detail){
 function startStateMarkup(title,detail){
   return '<div class="start-state"><span class="start-state-mark">س</span><strong>'+title+'</strong><span>'+detail+'</span></div>';
 }
-function feedbackMarkup(state){
+function feedbackMarkup(state,label){
   if(!state)return '';
-  return '<div class="result-feedback '+(state==='success'?'is-success':'is-error')+'">'+(state==='success'?'✓ الوزن مطابق':'غلط — الوزن غير مطابق')+'</div>';
+  return '<div class="result-feedback '+(state==='success'?'is-success':'is-error')+'">'+(state==='success'?'✓ الوزن مطابق':(label||'غلط — الوزن غير مطابق'))+'</div>';
+}
+function errorLabel(){
+  const bad=[...resultEl.querySelectorAll('.agree-no')].map(e=>e.textContent);
+  const incomplete=t=>t.includes('النتيجة أولية');
+  const rawi=t=>t.includes('اختلاف الروي');
+  if(bad.some(t=>!incomplete(t)&&!rawi(t)))return 'غلط — الوزن غير مطابق';
+  if(bad.some(rawi))return 'غلط — الروي مختلف';
+  return 'غلط — لم يكتمل الفحص، راجع الملاحظات';
 }
 function signalFeedback(state,kind){
   if(!state)return;
@@ -778,7 +786,7 @@ function showInAnalyzer(text,id){
   viewMode=toBayts(text).length>1?'poem':'bayt';
   $('verse-toggle').querySelector('.btn-label').textContent=VIEW_LABELS[viewMode];
   for(const p of ['home','mishtar-page','view-page','saved-page','wheel-page'])$(p).style.display='none';
-  saveDraft();render();window.scrollTo(0,0);
+  analysisRequested=true;saveDraft();render();window.scrollTo(0,0);
 }
 
 /* ============ عرض المحفوظ ============ */
@@ -1021,38 +1029,38 @@ function renderAnalysisNow(){
     (viewMode==='poem'?'<button class="btn" id="poem-pdf"><span class="btn-label">كتيّب PDF</span></button>':'')+'</div>';
   resultEl.innerHTML=h;
   addCorners();
-  const pp=$('poem-pdf');
-  if(pp)pp.addEventListener('click',()=>{
+}
+/* أزرار النتيجة: مربوطة بالحاوية لأن محتواها يُعاد رسمه بعد دائرة التحليل */
+resultEl.addEventListener('click',e=>{
+  const pp=e.target.closest('#poem-pdf');
+  if(pp){
     const p=loadNotebook().find(x=>x.id===editingId);
     saveBooklet(pp,p?p.title:'',(p&&p.poet)||loadDefaultPoet(),toBayts(inputEl.value).filter(b=>b[1]),null);
-  });
-  const tm=$('to-mishtar');
-  if(tm)tm.addEventListener('click',()=>{
+    return;
+  }
+  if(e.target.closest('#to-mishtar')){
     const p=loadNotebook().find(x=>x.id===editingId);
     openMishtar({input:inputEl.value,title:p?p.title:'',poet:p?p.poet:loadDefaultPoet(),cut:'sadr',halves:{},id:null});
-  });
-
-  document.querySelectorAll('.foot-info-toggle').forEach(b=>{
-    b.addEventListener('click',()=>{
-      const detail=b.closest('.foot')?.querySelector('.foot-detail');
-      if(!detail)return;
-      const open=!detail.classList.contains('open');
-      detail.classList.toggle('open',open);
-      b.setAttribute('aria-expanded',String(open));
-      b.textContent=open?'إخفاء التفصيل':'تفصيل التفعيلة';
-    });
-  });
-  document.querySelectorAll('.qafiya-choice').forEach(b=>{
-    b.addEventListener('click',()=>{
-      const w=b.dataset.word,ch=b.dataset.choice;
-      if(ch==='reset')rawiOverride.delete(w);
-      else rawiOverride.set(w,ch);
-      saveRawiChoices();
-      render();
-    });
-  });
-}
-
+    return;
+  }
+  const t=e.target.closest('.foot-info-toggle');
+  if(t){
+    const detail=t.closest('.foot')?.querySelector('.foot-detail');
+    if(!detail)return;
+    const open=!detail.classList.contains('open');
+    detail.classList.toggle('open',open);
+    t.setAttribute('aria-expanded',String(open));
+    t.textContent=open?'إخفاء التفصيل':'تفصيل التفعيلة';
+    return;
+  }
+  const c=e.target.closest('.qafiya-choice');
+  if(c){
+    if(c.dataset.choice==='reset')rawiOverride.delete(c.dataset.word);
+    else rawiOverride.set(c.dataset.word,c.dataset.choice);
+    saveRawiChoices();
+    render();
+  }
+});
 
 function analysisRingMarkup(value,title,detail,loading){
   const circumference=314.16,offset=circumference*(1-value/100);
@@ -1074,7 +1082,7 @@ function showAnalysisStart(){
 function runAnalysis(){
   if(analysisTimer)clearInterval(analysisTimer);
   applyMode();
-  let value=0,analyzed=false,analysisHtml='',score=0,state=null;
+  let value=0,analyzed=false,analysisHtml='',score=0,state=null,label='';
   resultEl.innerHTML=analysisRingMarkup(0,'جارٍ تحليل القصيدة','تقطيع النص ومراجعة الوزن والقافية',true);
   analysisTimer=window.setInterval(()=>{
     value=Math.min(100,value+5);
@@ -1084,6 +1092,7 @@ function runAnalysis(){
         renderAnalysisNow();
         analysisHtml=resultEl.innerHTML;
         score=analysisResultScore();
+        label=errorLabel();
         state=analysisFeedbackState();
       }catch(error){
         console.error(error);
@@ -1098,7 +1107,7 @@ function runAnalysis(){
     clearInterval(analysisTimer);analysisTimer=null;
     resultEl.innerHTML=analysisRingMarkup(100,'اكتمل الفحص','انتهت مرحلة الانتظار والفحص')+
       analysisRingMarkup(score,'نسبة التوافق','مقدار ما أمكن التحقق منه في النص',false)+
-      feedbackMarkup(state)+analysisHtml;
+      feedbackMarkup(state,label)+analysisHtml;
     signalFeedback(state,'analysis');
     addCorners();
   },90);
@@ -1307,7 +1316,7 @@ $('analyze-button').addEventListener('click',()=>{
   }
   analysisRequested=true;runAnalysis();
 });
-$('clear').addEventListener('click',()=>{editingId=null;for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value='';inputEl.value='';saveDraft();render();inputEl.focus();});
+$('clear').addEventListener('click',()=>{analysisRequested=false;clearInterval(analysisTimer);analysisTimer=null;editingId=null;for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value='';inputEl.value='';saveDraft();render();inputEl.focus();});
 function toggle(id,fn){const b=$(id);b.addEventListener('click',()=>{fn(b);render();});}
 toggle('mode-toggle',b=>{syllabicMode=!syllabicMode;b.querySelector('.btn-label').textContent=syllabicMode?'الترميز: ب –':'الترميز: / o';});
 const VIEW_MODES=['shatr','bayt','poem'];

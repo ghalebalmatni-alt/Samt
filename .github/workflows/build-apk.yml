@@ -296,6 +296,11 @@ jobs:
           p=Path("android/app/src/main/AndroidManifest.xml")
           s=p.read_text(encoding="utf-8")
           permission='<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
+          vibrate='<uses-permission android:name="android.permission.VIBRATE" />'
+          if vibrate not in s:
+              pos=s.find('>', s.find('<manifest'))
+              s=s[:pos+1]+'\n    '+vibrate+s[pos+1:]
+              p.write_text(s, encoding="utf-8")
           if permission not in s:
               start=s.find('<manifest')
               if start < 0:
@@ -309,6 +314,7 @@ jobs:
 
       - name: Check JavaScript and packaged app files
         run: |
+          node --test tests/*.test.js
           node --check www/prosody.js
           node --check www/app.js
           node --check www/app-ui.js

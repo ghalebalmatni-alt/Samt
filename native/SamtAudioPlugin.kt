@@ -28,8 +28,8 @@ class SamtAudioPlugin : Plugin() {
         val intervals = IntArray(source.length()) { index ->
             source.optDouble(index, 170.0).toInt().coerceIn(70, 1000)
         }
-        if (intervals.sum() > 120000) {
-            call.reject("الإيقاع أطول من دقيقتين.")
+        if (intervals.sum() > 900000) {
+            call.reject("الإيقاع أطول من ربع ساعة.")
             return
         }
 

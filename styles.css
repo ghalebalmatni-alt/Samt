@@ -468,3 +468,12 @@ body.splash-active{overflow:hidden}
 @keyframes analysisRingSpin{to{transform:rotate(270deg)}}
 @media(max-width:380px){.analysis-meter-row{flex-direction:column}.analysis-meter-row .btn{width:100%}.analysis-progress-card{gap:9px;padding:9px}}
 @media(prefers-reduced-motion:reduce){.analysis-progress-ring.is-loading svg{animation:none}}
+
+/* دائرة أصغر */
+.analysis-progress-card{gap:9px;margin:6px 0;padding:5px 10px;min-height:0}
+.analysis-progress-ring,.progress-ring{flex:0 0 40px;width:40px;height:40px}
+.analysis-progress-ring span,.progress-ring span{font-size:11px}
+.analysis-progress-copy{gap:0}
+.analysis-progress-copy strong{font-size:14px}
+.analysis-progress-copy span{font-size:11px}
+.progress-panel{padding:6px 10px;min-height:0}
