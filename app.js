@@ -414,6 +414,7 @@ function renderSavedPage(){
       '</div>'+
       '<div class="saved-item-actions">'+
       '<button class="btn" data-analyze="'+esc(p.id)+'"><span class="btn-label">تحليل</span></button>'+
+      '<button class="btn" data-json="'+esc(p.id)+'"><span class="btn-label">JSON</span></button>'+
       '<button class="btn" data-pdf="'+esc(p.id)+'"><span class="btn-label">كتيّب PDF</span></button>'+
       '<button class="btn" data-del="'+esc(p.id)+'"><span class="btn-label">حذف</span></button>'+
       '</div></div>';
@@ -550,6 +551,22 @@ async function nbExport(){
   document.body.appendChild(a);a.click();document.body.removeChild(a);
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+async function exportJsonFile(data,filename){
+  const json=JSON.stringify(data,null,2);
+  const native=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SamtStorage;
+  if(native&&native.saveText){
+    try{
+      const r=await native.saveText({text:json,filename,mimeType:'application/json'});
+      alert('حُفظ ملف JSON في: '+r.path);
+    }catch(error){alert('تعذر تصدير JSON. '+((error&&error.message)||''));}
+    return;
+  }
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 function nbImport(file){
   const reader=new FileReader();
   reader.onload=()=>{
@@ -1220,6 +1237,12 @@ document.addEventListener('click',e=>{
     if(poem){$('saved-page').style.display='none';showInAnalyzer(poem.text,poem.id);}
     return;
   }
+  const json=e.target.closest('[data-json]');
+  if(json){
+    const poem=loadNotebook().find(x=>x.id===json.dataset.json);
+    if(poem)exportJsonFile([poem],'samt-poem-'+Date.now()+'.json');
+    return;
+  }
   const pdf=e.target.closest('[data-pdf]');
   if(pdf){
     const poem=loadNotebook().find(x=>x.id===pdf.dataset.pdf);
@@ -1238,6 +1261,22 @@ $('nb-import').addEventListener('change',e=>{
   const f=e.target.files[0];
   if(f)nbImport(f);
   e.target.value='';
+});
+$('side-json').addEventListener('click',()=>{
+  const text=inputEl.value.trim();
+  if(!text){alert('اكتب القصيدة أولًا.');return;}
+  const saved=loadNotebook().find(p=>p.id===editingId);
+  const facts=poemFacts(toBayts(text));
+  const poem={
+    ...(saved||{}),
+    id:saved?saved.id:'p'+Date.now(),
+    title:saved?saved.title:(text.split(/\\r?\\n/)[0].slice(0,40)||'بلا عنوان'),
+    poet:saved?saved.poet:loadDefaultPoet(),
+    bahr:facts.bahr!=='غير محدد'?facts.bahr:(saved?saved.bahr||'':''),
+    rawi:facts.rawi!=='غير محدد'?facts.rawi:(saved?saved.rawi||'':''),
+    text
+  };
+  exportJsonFile([poem],'samt-poem-'+Date.now()+'.json');
 });
 $('side-pdf').addEventListener('click',()=>{
   const bayts=toBayts(inputEl.value).filter(b=>b[1]);
