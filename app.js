@@ -7,6 +7,30 @@ let syllabicMode=false;
 let viewMode='shatr';
 let bahrOn=true;
 const $=id=>document.getElementById(id),inputEl=$('input'),resultEl=$('result');
+let lastAnalysisFeedback=null,lastWriteFeedback=null;
+function progressMarkup(value,label,detail){
+  const circumference=314.16,offset=circumference*(1-value/100);
+  return '<div class="progress-panel"><div class="progress-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="progress-track" cx="60" cy="60" r="50"/><circle class="progress-value" cx="60" cy="60" r="50" style="stroke-dasharray:'+circumference+';stroke-dashoffset:'+offset+'"/></svg><span>'+value+'%</span></div><div class="progress-copy"><strong>'+label+'</strong><span>'+detail+'</span></div></div>';
+}
+function startStateMarkup(title,detail){
+  return '<div class="start-state"><span class="start-state-mark">س</span><strong>'+title+'</strong><span>'+detail+'</span></div>';
+}
+function feedbackMarkup(state){
+  if(!state)return '';
+  return '<div class="result-feedback '+(state==='success'?'is-success':'is-error')+'">'+(state==='success'?'✓ الوزن مطابق':'⚠ الوزن غير مطابق')+'</div>';
+}
+function signalFeedback(state,kind){
+  if(!state)return;
+  const previous=kind==='analysis'?lastAnalysisFeedback:lastWriteFeedback;
+  if(previous===state)return;
+  if(kind==='analysis')lastAnalysisFeedback=state;else lastWriteFeedback=state;
+  if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate(state==='success'?35:[45,35,45]);
+}
+function analysisFeedbackState(){
+  const yes=resultEl.querySelector('.bahr-verified .agree-yes, .poem-summary .agree-yes');
+  const no=resultEl.querySelector('.bahr-verified .agree-no, .poem-summary .agree-no');
+  return yes?'success':no?'error':null;
+}
 
 function addCorners(){
   const NS='http://www.w3.org/2000/svg';
@@ -805,7 +829,7 @@ function applyMode(){
   inputEl.placeholder={shatr:'كتابة الشطر…',bayt:'كتابة البيت…',poem:'كتابة القصيدة…'}[viewMode];
   inputEl.classList.toggle('poem-mode',viewMode==='poem');
 }
-function render(){
+function renderAnalysisNow(){
   applyMode();
   const lines=inputEl.value.split(/\r?\n/).map(x=>x.trim()).filter(x=>parseText(x).length);
   if(!lines.length){resultEl.innerHTML='';return;}
@@ -897,6 +921,25 @@ function render(){
 }
 
 
+function render(){
+  applyMode();
+  const hasText=inputEl.value.split(/\r?\n/).some(x=>parseText(x.trim()).length);
+  if(!hasText){
+    resultEl.innerHTML=startStateMarkup('ابدأ بكتابة شعرك','أدخل شطرًا أو بيتًا أو قصيدة، وسيظهر التقطيع والتحليل هنا.');
+    lastAnalysisFeedback=null;return;
+  }
+  resultEl.innerHTML=progressMarkup(28,'تهيئة النص','تجهيز الأسطر للقراءة العروضية');
+  requestAnimationFrame(()=>{
+    resultEl.innerHTML=progressMarkup(62,'تحليل الوزن والقافية','مطابقة التفعيلات وفحص أواخر الأبيات');
+    requestAnimationFrame(()=>{
+      renderAnalysisNow();
+      const state=analysisFeedbackState();
+      resultEl.innerHTML=progressMarkup(100,'اكتمل التحليل','تقطيع النص · مطابقة البحر · عرض النتيجة')+feedbackMarkup(state)+resultEl.innerHTML;
+      signalFeedback(state,'analysis');
+    });
+  });
+}
+
 /* ============ وضع الكتابة على بحر ============ */
 function initWriteMeterOptions(){
   const sel=$('write-meter'),seen=new Set();
@@ -912,13 +955,13 @@ function writePresenceCheck(actual,choice){
   if(choice==='any')return null;
   return choice==='yes'?!!actual:!actual;
 }
-function renderWriteExercise(){
+function renderWriteExerciseNow(){
   const out=$('write-result'),meterKey=$('write-meter').value;
   const sadr=$('write-sadr').value.trim(),ajz=$('write-ajz').value.trim();
-  if(!sadr&&!ajz){out.innerHTML='<div class="hint">اختر البحر واكتب البيت مشكولًا.</div>';return;}
-  if(!sadr||!ajz){out.innerHTML='<div class="write-muted">أدخل الصدر والعجز حتى يمكن التحقق من وزن البيت كاملًا.</div>';return;}
+  if(!sadr&&!ajz){out.innerHTML=startStateMarkup('ابدأ كتابة قصيدتك','اختر البحر، ثم اكتب الصدر والعجز لمراجعة الوزن والقافية.');out.dataset.resultState='';return;}
+  if(!sadr||!ajz){out.innerHTML='<div class="write-muted">أدخل الصدر والعجز حتى يمكن التحقق من وزن البيت كاملًا.</div>';out.dataset.resultState='';return;}
   const r1=readings(sadr),r2=readings(ajz),res=searchVerseForMeter(r1,r2,meterKey);
-  if(!res){out.innerHTML='<div class="write-bad">لم أجد وزنًا مطابقًا ضمن صور البحر المسجلة. تحقق من التشكيل والكتابة العروضية.</div>';return;}
+  if(!res){out.innerHTML='<div class="write-bad">لم أجد وزنًا مطابقًا ضمن صور البحر المسجلة. تحقق من التشكيل والكتابة العروضية.</div>';out.dataset.resultState='error';return;}
   const best=res.list[0],a1=align(best.s1.r.sym,best.s1.p.feet),a2=align(best.s2.r.sym,best.s2.p.feet);
   const complete1=!best.s1.r.sym.includes('?'),complete2=!best.s2.r.sym.includes('?');
   const exact=best.d===0&&complete1&&complete2;
@@ -952,7 +995,24 @@ function renderWriteExercise(){
     if(q.hasUncertainty)html+='<div class="write-muted">«'+esc(q.uncertaintyInfo.letter)+'» في آخر البيت يحتمل الروي والوصل.</div>';
     html+='</div>';
   }else html+='<div class="write-bad">تعذر تحليل قافية العجز؛ تأكد من إدخال كلمة النهاية وتشكيلها.</div>';
-  out.innerHTML=html;addCorners();
+  out.innerHTML=html;out.dataset.resultState=exact?'success':'error';addCorners();
+}
+function renderWriteExercise(){
+  const out=$('write-result'),sadr=$('write-sadr').value.trim(),ajz=$('write-ajz').value.trim();
+  if(!sadr&&!ajz){renderWriteExerciseNow();return;}
+  if(!sadr||!ajz){renderWriteExerciseNow();return;}
+  out.innerHTML=progressMarkup(38,'فحص البيت','تحليل الصدر والعجز على البحر المختار');
+  requestAnimationFrame(()=>{
+    out.innerHTML=progressMarkup(72,'مراجعة القافية','فحص الروي وشروط القافية المحددة');
+    requestAnimationFrame(()=>{
+      renderWriteExerciseNow();
+      const state=out.dataset.resultState||null;
+      if(state){
+        out.innerHTML=progressMarkup(100,'اكتمل الفحص','الوزن · التشكيل · القافية')+feedbackMarkup(state)+out.innerHTML;
+        signalFeedback(state,'write');
+      }
+    });
+  });
 }
 function openWritePage(){
   sidePanel.classList.remove('open');
@@ -961,6 +1021,8 @@ function openWritePage(){
 }
 /* ============ اللوحة الجانبية ============ */
 const sidePanel=$('side-panel');
+$('open-wheel').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='block';});
+$('wheel-close').addEventListener('click',()=>$('wheel-page').style.display='none');
 $('side-toggle').addEventListener('click',()=>{
   sidePanel.classList.toggle('open');
 });
