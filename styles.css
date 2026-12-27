@@ -504,6 +504,7 @@ body.splash-active{overflow:hidden}
   18%{opacity:1}
   100%{transform:translateX(520%) skewX(-24deg);opacity:0}
 }
+.side-toggle{position:fixed}
 @media(prefers-reduced-motion:reduce){
   .btn,.side-toggle,.side-close{transition:none}
   .btn:active::after,.side-toggle:active::after,.side-close:active::after{animation:none}
