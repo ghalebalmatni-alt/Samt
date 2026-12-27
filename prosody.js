@@ -235,6 +235,7 @@ function bestFor(reads,p,k){
   return best;
 }
 const rank=(a,b)=>a.d-b.d||(a.usedCount||0)-(b.usedCount||0)||a.z-b.z;
+const preferred=list=>{if(!list.length)return list;const d=list[0].d,cost=Math.min(...list.filter(x=>x.d===d).map(x=>x.usedCount||0));return list.filter(x=>x.d===d&&(x.usedCount||0)===cost);};
 
 function searchShatr(reads){
   const all=buildPatterns();let compared=0;
@@ -247,7 +248,7 @@ function searchShatr(reads){
       const item={...h,z:p.z+(p.pos==='تصريع'?0.5:0),usedCount:h.r.used.length,bahr:p.bahr,type:p.type},key=p.bahr+p.type,old=by.get(key);
       if(!old||rank(item,old)<0)by.set(key,item);
     }
-    if(by.size)return {list:[...by.values()].sort(rank),k,compared,total:all.length};
+    if(by.size){const list=preferred([...by.values()].sort(rank));return {list,k,compared,total:all.length};}
   }
   return null;
 }
@@ -276,7 +277,7 @@ function searchVerseForMeter(reads1,reads2,meterKey){
       const b=ajz.get(pair);if(!b||a.d+b.d>k)continue;
       put(by,pair,{d:a.d+b.d,usedCount:(a.usedCount||0)+(b.usedCount||0),z:a.z+b.z,bahr:a.p.bahr,type:a.p.type,s1:a,s2:b});
     }
-    if(by.size)return {list:[...by.values()].sort(rank),k,compared,total:all.length};
+    if(by.size){const list=preferred([...by.values()].sort(rank));return {list,k,compared,total:all.length};}
   }
   return null;
 }
@@ -299,7 +300,7 @@ function searchVerse(reads1,reads2){
       const b=ajz.get(pair);if(!b||a.d+b.d>k)continue;
       put(by,a.p.bahr+a.p.type,{d:a.d+b.d,z:a.z+b.z,bahr:a.p.bahr,type:a.p.type,s1:a,s2:b});
     }
-    if(by.size)return {list:[...by.values()].sort(rank),k,compared,total:all.length};
+    if(by.size){const list=preferred([...by.values()].sort(rank));return {list,k,compared,total:all.length};}
   }
   return null;
 }
