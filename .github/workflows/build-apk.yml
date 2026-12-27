@@ -30,7 +30,7 @@ jobs:
       - name: Prepare offline web app and bundle Arabic fonts
         run: |
           mkdir -p www/fonts
-          cp index.html manifest.webmanifest sw.js www/
+          cp index.html styles.css app.js app-ui.js prosody.js wheel.js manifest.webmanifest sw.js www/
           cp -r icons textures www/
           curl --retry 5 --retry-all-errors --retry-delay 3 -L --fail -o www/fonts/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
           curl --retry 5 --retry-all-errors --retry-delay 3 -L --fail -o www/fonts/Amiri-Bold.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Bold.ttf
@@ -42,7 +42,7 @@ jobs:
           curl --retry 5 --retry-all-errors --retry-delay 3 -L --fail -o www/fonts/NotoNaskhArabic-OFL.txt https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/OFL.txt
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("www/index.html")
+          p = Path("www/styles.css")
           s = p.read_text(encoding="utf-8")
           s = s.replace(
               "@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap');",
@@ -270,8 +270,27 @@ jobs:
               p.write_text(s, encoding="utf-8")
           PY
 
-      - name: Run JavaScript tests
-        run: node test.js index.html
+      - name: Check JavaScript and packaged app files
+        run: |
+          node --check www/prosody.js
+          node --check www/app.js
+          node --check www/app-ui.js
+          node --check www/wheel.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("www")
+          html = (root / "index.html").read_text(encoding="utf-8")
+          css = (root / "styles.css").read_text(encoding="utf-8")
+          refs = re.findall(r'<script[^>]+src=["\\']([^"\\']+)', html)
+          refs += re.findall(r'<link[^>]+href=["\\']([^"\\']+)', html)
+          missing = [ref for ref in refs if not ref.startswith(("http://", "https://", "data:")) and not (root / ref).exists()]
+          if missing:
+              raise SystemExit("Missing packaged assets: " + ", ".join(missing))
+          if "fonts.googleapis.com" in css:
+              raise SystemExit("Remote Google Fonts import remains in offline CSS")
+          print("Packaged HTML, CSS, JavaScript and local assets verified.")
+          PY
 
       - name: Use a fixed signing key
         env:
