@@ -1177,7 +1177,7 @@ home.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
  if(go==='analyze'){home.style.display='none';window.scrollTo(0,0);}
  else $({write:'open-write',mishtar:'open-mishtar',saved:'open-saved'}[go]).click();
 }));
-$('open-home').addEventListener('click',()=>{sidePanel.classList.remove('open');home.style.display='block';initFloat();});
+$('open-home').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='none';home.style.display='block';initFloat();});
 document.addEventListener('samt-splash-done',initFloat);
 
 migrateStorage();
