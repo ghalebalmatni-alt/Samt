@@ -428,3 +428,9 @@ body.splash-active{overflow:hidden}
  .start-state,.feedback-pulse,.feedback-shake{animation:none}
  .progress-value{transition:none}
 }
+
+
+/* ====== الصوت العروضي المولّد برمجيًا ====== */
+.prosody-audio-row{display:flex;justify-content:center;margin:12px 0 16px}
+.prosody-audio-btn{width:min(100%,280px);min-height:46px;border-color:rgba(158,27,50,.8)}
+.prosody-audio-btn:disabled{opacity:.65;cursor:wait}
