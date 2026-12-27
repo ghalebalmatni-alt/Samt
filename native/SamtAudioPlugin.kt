@@ -68,6 +68,7 @@ class SamtAudioPlugin : Plugin() {
                 track.setVolume(0.88f)
                 track.play()
 
+                val totalFrames = intervals.sumOf { it.toLong() * sampleRate / 1000 }
                 val silenceChunk = ShortArray(4096)
                 for (interval in intervals) {
                     writeFully(track, hit)
@@ -79,7 +80,11 @@ class SamtAudioPlugin : Plugin() {
                     }
                 }
 
-                Thread.sleep(90L)
+                val drainDeadline = System.currentTimeMillis() + 3000L
+                while (track.playbackHeadPosition.toLong() < totalFrames &&
+                    System.currentTimeMillis() < drainDeadline) {
+                    Thread.sleep(10L)
+                }
                 if (track.playState == AudioTrack.PLAYSTATE_PLAYING) track.stop()
                 track.release()
                 activeTrack = null
