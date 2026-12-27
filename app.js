@@ -24,6 +24,9 @@ function signalFeedback(state,kind){
   const previous=kind==='analysis'?lastAnalysisFeedback:lastWriteFeedback;
   if(previous===state)return;
   if(kind==='analysis')lastAnalysisFeedback=state;else lastWriteFeedback=state;
+  const target=kind==='analysis'?resultEl:$('write-result');
+  const visual=target&&target.querySelector('.result-feedback');
+  if(visual)visual.classList.add(state==='success'?'feedback-pulse':'feedback-shake');
   if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate(state==='success'?35:[45,35,45]);
 }
 function analysisFeedbackState(){
