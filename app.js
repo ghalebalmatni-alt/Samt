@@ -757,7 +757,7 @@ function mRender(){
 function openMishtar(state){
   if(state)M=state;
   sidePanel.classList.remove('open');
-  $('home').style.display='none';$('write-page').style.display='none';$('wheel-page').style.display='none';
+  $('home').style.display='none';document.body.classList.remove('home-visible');$('write-page').style.display='none';$('wheel-page').style.display='none';
   $('view-page').style.display='none';$('saved-page').style.display='none';
   $('m-input').value=M.input;$('m-title').value=M.title||'';$('m-poet').value=M.poet||'';
   $('mishtar-page').style.display='block';
@@ -1184,6 +1184,7 @@ function renderWriteExercise(){
 }
 function openWritePage(){
   sidePanel.classList.remove('open');
+  $('home').style.display='none';document.body.classList.remove('home-visible');
   $('write-page').style.display='block';
   renderWriteExercise();
 }
@@ -1215,12 +1216,11 @@ updateAnalysisMeterInfo();
 const sidePanel=$('side-panel');
 $('open-analyze').addEventListener('click',()=>{
   sidePanel.classList.remove('open');
-  $('home').style.display='none';
-  
+  $('home').style.display='none';document.body.classList.remove('home-visible');
   $('wheel-page').style.display='none';
   render();window.scrollTo(0,0);
 });
-$('open-wheel').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='block';});
+$('open-wheel').addEventListener('click',()=>{sidePanel.classList.remove('open');$('home').style.display='none';document.body.classList.remove('home-visible');$('wheel-page').style.display='block';});
 $('wheel-close').addEventListener('click',()=>$('wheel-page').style.display='none');
 $('side-toggle').addEventListener('click',()=>{
   sidePanel.classList.toggle('open');
@@ -1232,6 +1232,7 @@ $('default-poet').value=loadDefaultPoet();
 /* ============ صفحة القصائد المحفوظة ============ */
 $('open-saved').addEventListener('click',()=>{
   sidePanel.classList.remove('open');
+  $('home').style.display='none';document.body.classList.remove('home-visible');
   renderSavedPage();
   $('saved-page').style.display='block';
 });
@@ -1413,11 +1414,11 @@ for(const ev of ['pointerup','pointercancel','pointerleave'])stage.addEventListe
 });
 home.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
  const go=b.dataset.go;
- home.style.display='none';
+ home.style.display='none';document.body.classList.remove('home-visible');
  if(go==='analyze'){window.scrollTo(0,0);}
  else $({write:'open-write',mishtar:'open-mishtar',saved:'open-saved'}[go]).click();
 }));
-$('open-home').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='none';home.style.display='block';initFloat();});
+$('open-home').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='none';home.style.display='block';document.body.classList.add('home-visible');initFloat();});
 document.addEventListener('samt-splash-done',initFloat);
 
 window.SamtNavigation = {
@@ -1458,6 +1459,7 @@ window.SamtNavigation = {
     }
     if (getComputedStyle(home).display === 'none') {
       home.style.display = 'block';
+      document.body.classList.add('home-visible');
       initFloat();
       return true;
     }
