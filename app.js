@@ -919,7 +919,7 @@ function renderBayt(bayt,index,includeQafiya,issues,meter){
   }
 
   if(viewMode!=='shatr'){
-    if(viewMode==='poem'){} 
+    if(viewMode==='bayt')h+=audioButton('سماع البيت',selectedBaytSymbols(bayt,meter));
     const bahrName=bahrRes&&bahrRes.list[0]?bahrRes.list[0].bahr+' ('+bahrRes.list[0].type+')':'غير محدد';
     const rawiName=qafiya&&qafiya.rawi?letterName(qafiya.rawi):'غير محدد';
     h+='<div class="publish-row"><button class="btn publish-btn" data-sadr="'+
