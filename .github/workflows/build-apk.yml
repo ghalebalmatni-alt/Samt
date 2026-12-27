@@ -75,6 +75,7 @@ jobs:
           package com.ghalebalmatni.samt;
 
           import android.os.Bundle;
+          import androidx.activity.OnBackPressedCallback;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
@@ -82,6 +83,22 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(SamtStoragePlugin.class);
                   super.onCreate(savedInstanceState);
+
+                  getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                      @Override
+                      public void handleOnBackPressed() {
+                          if (getBridge() == null || getBridge().getWebView() == null) {
+                              finish();
+                              return;
+                          }
+                          getBridge().getWebView().evaluateJavascript(
+                              "window.SamtNavigation && window.SamtNavigation.handleBack() === true",
+                              value -> {
+                                  if (!"true".equals(value)) finish();
+                              }
+                          );
+                      }
+                  });
               }
           }
           JAVA
