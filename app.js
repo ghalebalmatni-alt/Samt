@@ -1302,7 +1302,7 @@ inputEl.addEventListener('input',()=>{
   showAnalysisStart();
 });
 $('analyze-button').addEventListener('click',()=>{
-  if(!inputEl.value.split(/\\r?\\n/).some(x=>parseText(x.trim()).length)){
+  if(!inputEl.value.split(/\r?\n/).some(x=>parseText(x.trim()).length)){
     resultEl.innerHTML='<div class="hint">اكتب نصًا قبل بدء التحليل.</div>';return;
   }
   analysisRequested=true;runAnalysis();
