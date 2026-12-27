@@ -83,9 +83,8 @@
   <div class="side-section">
     <div class="label">النسخ الاحتياطي</div>
     <div class="nb-actions">
-      <button class="btn" id="nb-export"><span class="btn-label">تصدير JSON</span></button>
+      <button class="btn" id="nb-export"><span class="btn-label">تصدير جميع القصائد JSON</span></button>
       <label class="btn" for="nb-import"><span class="btn-label">استيراد JSON</span><input type="file" id="nb-import" accept=".json,application/json" style="display:none"></label>
-      <button class="btn" id="side-json"><span class="btn-label">تصدير القصيدة الحالية JSON</span></button>
       <button class="btn" id="side-pdf"><span class="btn-label">تصدير القصيدة الحالية PDF</span></button>
     </div>
   </div>
@@ -98,18 +97,6 @@
       <button id="lab-close" class="side-close" aria-label="إغلاق">-</button>
     </div>
     <p class="lab-intro">أدوات تجريبية لفهم الإيقاع العروضي ومراحل التحليل. عجلة البحور هنا ثابتة للشرح ولا تختار بحرًا عشوائيًا.</p>
-
-    <section class="lab-card">
-      <h3>التغذية الراجعة</h3>
-      <p>اختبر الاستجابة البصرية والاهتزاز عند الخطأ وعند مطابقة الوزن.</p>
-      <div class="lab-feedback-stage" id="lab-feedback-stage">
-        <div id="lab-feedback-message" class="lab-feedback-message">جرّب النتيجة</div>
-      </div>
-      <div class="lab-actions">
-        <button class="btn lab-action" id="lab-error"><span class="btn-label">وزن غير مطابق</span></button>
-        <button class="btn lab-action" id="lab-correct"><span class="btn-label">وزن مطابق</span></button>
-      </div>
-    </section>
 
     <section class="lab-card">
       <h3>سماع البحر</h3>
@@ -160,14 +147,14 @@
       <h2>عجلة البحور</h2>
       <button id="wheel-close" class="side-close" aria-label="إغلاق">-</button>
     </div>
-    <p class="wheel-intro">عرض دائري يجمع أسماء البحور الشعرية الستة عشر للتعرّف إليها.</p>
+    <p class="wheel-intro">الدوائر العَروضية الخمس التي رتّبها الخليل بن أحمد الفراهيدي، وما يندرج تحت كل دائرة من بحور.</p>
     <div class="wheel-visual">
-      <canvas id="meter-wheel" width="620" height="620" aria-label="عرض دائري لأسماء البحور الستة عشر"></canvas>
+      <canvas id="meter-wheel" width="600" height="780" aria-label="الدوائر العروضية الخمس وأسماء البحور التابعة لها"></canvas>
     </div>
     <div class="wheel-explanation">
-      <h3>ما الذي تعرضه العجلة؟</h3>
-      <p>تضم العجلة أسماء البحور الستة عشر المعروفة في علم العروض: الطويل، والمديد، والبسيط، والوافر، والكامل، والهزج، والرجز، والرمل، والسريع، والمنسرح، والخفيف، والمضارع، والمقتضب، والمجتث، والمتقارب، والمتدارك.</p>
-      <p>العجلة هنا وسيلة بصرية للتعرّف إلى أسماء البحور فقط؛ لا تختار بحرًا عشوائيًا، ولا تحكم على وزن الأبيات، ولا تمثل ترتيب دوائر الخليل.</p>
+      <h3>الدوائر الخمس</h3>
+      <p>دائرة المختلف: الطويل، المديد، البسيط. دائرة المؤتلف: الوافر، الكامل. دائرة المجتلب: الهزج، الرجز، الرمل. دائرة المشتبه: السريع، المنسرح، الخفيف، المضارع، المقتضب، المجتث. دائرة المتفق: المتقارب، المتدارك.</p>
+      <p>هذه هي دوائر الخليل العَروضية، وليست عجلة لاختيار بحر عشوائي.</p>
     </div>
   </div>
 </div>
