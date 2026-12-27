@@ -868,7 +868,8 @@ async function createPublishImage(sadr,ajz,height,poetName,bahr,rawi){
 async function savePublishImage(){
   const height=parseInt($('card-size').value,10)||1080;
   const poetName=$('poet-name').value.trim()||loadDefaultPoet();
-  if(poetName)saveDefaultPoet(poetName);
+  if(!poetName)throw new Error('أدخل اسم الشاعر أو حدده في القائمة الجانبية.');
+  saveDefaultPoet(poetName);
   const blob=await createPublishImage(pendingPublish.sadr,pendingPublish.ajz,height,poetName,pendingPublish.bahr,pendingPublish.rawi);
   const base64=await blobToBase64(blob);
   const native=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SamtStorage;
