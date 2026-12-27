@@ -8,6 +8,7 @@ let viewMode='shatr';
 let bahrOn=true;
 const $=id=>document.getElementById(id),inputEl=$('input'),resultEl=$('result');
 let lastAnalysisFeedback=null,lastWriteFeedback=null;
+let analysisRequested=false,analysisTimer=null;
 function progressMarkup(value,label,detail){
   const circumference=314.16,offset=circumference*(1-value/100);
   return '<div class="progress-panel"><div class="progress-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="progress-track" cx="60" cy="60" r="50"/><circle class="progress-value" cx="60" cy="60" r="50" style="stroke-dasharray:'+circumference+';stroke-dashoffset:'+offset+'"/></svg><span>'+value+'%</span></div><div class="progress-copy"><strong>'+label+'</strong><span>'+detail+'</span></div></div>';
@@ -17,7 +18,7 @@ function startStateMarkup(title,detail){
 }
 function feedbackMarkup(state){
   if(!state)return '';
-  return '<div class="result-feedback '+(state==='success'?'is-success':'is-error')+'">'+(state==='success'?'✓ الوزن مطابق':'⚠ الوزن غير مطابق')+'</div>';
+  return '<div class="result-feedback '+(state==='success'?'is-success':'is-error')+'">'+(state==='success'?'✓ الوزن مطابق':'غلط — الوزن غير مطابق')+'</div>';
 }
 function signalFeedback(state,kind){
   if(!state)return;
@@ -30,8 +31,8 @@ function signalFeedback(state,kind){
   if(state==='error'&&typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate([45,35,45]);
 }
 function analysisFeedbackState(){
-  const no=resultEl.querySelector('.agree-no');
-  const yes=resultEl.querySelector('.bahr-verified .agree-yes, .poem-summary .agree-yes');
+  const no=resultEl.querySelector('.agree-no, .note, .hint');
+  const yes=resultEl.querySelector('.agree-yes');
   return no?'error':yes?'success':null;
 }
 
@@ -756,7 +757,7 @@ function mRender(){
 function openMishtar(state){
   if(state)M=state;
   sidePanel.classList.remove('open');
-  $('home').style.display='none';$('write-page').style.display='none';$('lab-page').style.display='none';$('wheel-page').style.display='none';
+  $('home').style.display='none';$('write-page').style.display='none';$('wheel-page').style.display='none';
   $('view-page').style.display='none';$('saved-page').style.display='none';
   $('m-input').value=M.input;$('m-title').value=M.title||'';$('m-poet').value=M.poet||'';
   $('mishtar-page').style.display='block';
@@ -776,7 +777,7 @@ function showInAnalyzer(text,id){
   inputEl.value=text;editingId=id;
   viewMode=toBayts(text).length>1?'poem':'bayt';
   $('verse-toggle').querySelector('.btn-label').textContent=VIEW_LABELS[viewMode];
-  for(const p of ['home','mishtar-page','view-page','saved-page','lab-page','wheel-page'])$(p).style.display='none';
+  for(const p of ['home','mishtar-page','view-page','saved-page','wheel-page'])$(p).style.display='none';
   saveDraft();render();window.scrollTo(0,0);
 }
 
@@ -1053,23 +1054,58 @@ function renderAnalysisNow(){
 }
 
 
-function render(){
+function analysisRingMarkup(value,title,detail,loading){
+  const circumference=314.16,offset=circumference*(1-value/100);
+  return '<div class="analysis-progress-card"><div class="analysis-progress-ring '+(loading?'is-loading':'')+'">'+
+    '<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="analysis-ring-track" cx="60" cy="60" r="50"/>'+
+    '<circle class="analysis-ring-value" cx="60" cy="60" r="50" style="stroke-dasharray:'+circumference+';stroke-dashoffset:'+offset+'"/></svg>'+
+    '<span>'+value+'%</span></div><div class="analysis-progress-copy"><strong>'+title+'</strong><span>'+detail+'</span></div></div>';
+}
+function analysisResultScore(){
+  const yes=resultEl.querySelectorAll('.agree-yes').length;
+  const no=resultEl.querySelectorAll('.agree-no').length;
+  const uncertain=resultEl.querySelectorAll('.note,.hint').length;
+  const total=yes+no+uncertain;
+  return total?Math.floor(yes/total*100):0;
+}
+function showAnalysisStart(){
+  resultEl.innerHTML=startStateMarkup('اكتب قصيدتك أولًا','بعد الانتهاء اضغط «تحليل القصيدة» لبدء الفحص.');
+}
+function runAnalysis(){
+  if(analysisTimer)clearInterval(analysisTimer);
   applyMode();
-  const hasText=inputEl.value.split(/\r?\n/).some(x=>parseText(x.trim()).length);
-  if(!hasText){
-    resultEl.innerHTML=startStateMarkup('ابدأ بكتابة شعرك','أدخل شطرًا أو بيتًا أو قصيدة، وسيظهر التقطيع والتحليل هنا.');
-    lastAnalysisFeedback=null;return;
-  }
-  resultEl.innerHTML=progressMarkup(28,'تهيئة النص','تجهيز الأسطر للقراءة العروضية');
-  requestAnimationFrame(()=>{
-    resultEl.innerHTML=progressMarkup(62,'تحليل الوزن والقافية','مطابقة التفعيلات وفحص أواخر الأبيات');
-    requestAnimationFrame(()=>{
-      renderAnalysisNow();
-      const state=analysisFeedbackState();
-      resultEl.innerHTML=progressMarkup(100,'اكتمل التحليل','تقطيع النص · مطابقة البحر · عرض النتيجة')+feedbackMarkup(state)+resultEl.innerHTML;
-      signalFeedback(state,'analysis');
-    });
-  });
+  let value=0,analyzed=false,analysisHtml='',score=0,state=null;
+  resultEl.innerHTML=analysisRingMarkup(0,'جارٍ تحليل القصيدة','تقطيع النص ومراجعة الوزن والقافية',true);
+  analysisTimer=window.setInterval(()=>{
+    value=Math.min(100,value+5);
+    if(value>=20&&!analyzed){
+      analyzed=true;
+      try{
+        renderAnalysisNow();
+        analysisHtml=resultEl.innerHTML;
+        score=analysisResultScore();
+        state=analysisFeedbackState();
+      }catch(error){
+        console.error(error);
+        analysisHtml='<div class="agree-no">غلط — تعذّر إكمال تحليل النص.</div>';
+        score=0;state='error';
+      }
+    }
+    if(value<100){
+      resultEl.innerHTML=analysisRingMarkup(value,'جارٍ تحليل القصيدة','تقطيع النص ومراجعة الوزن والقافية',true);
+      return;
+    }
+    clearInterval(analysisTimer);analysisTimer=null;
+    resultEl.innerHTML=analysisRingMarkup(100,'اكتمل الفحص','انتهت مرحلة الانتظار والفحص')+
+      analysisRingMarkup(score,'نسبة التوافق','مقدار ما أمكن التحقق منه في النص',false)+
+      feedbackMarkup(state)+analysisHtml;
+    signalFeedback(state,'analysis');
+    addCorners();
+  },90);
+}
+function render(){
+  if(analysisRequested){runAnalysis();return;}
+  showAnalysisStart();
 }
 
 /* ============ وضع الكتابة على بحر ============ */
@@ -1151,57 +1187,41 @@ function openWritePage(){
   $('write-page').style.display='block';
   renderWriteExercise();
 }
+/* أدوات سماع البحور المنقولة من المختبر إلى صفحة التحليل */
+const analysisMeterSeen=new Set();
+METERS.forEach(([bahr,type])=>{
+  const key=bahr+'|'+type;
+  if(analysisMeterSeen.has(key))return;
+  analysisMeterSeen.add(key);
+  const option=document.createElement('option');
+  option.value=key;option.textContent=bahr+' — '+type;
+  $('analysis-meter').appendChild(option);
+});
+function updateAnalysisMeterInfo(){
+  const [bahr,type]=$('analysis-meter').value.split('|');
+  const pattern=buildPatterns().find(p=>p.bahr===bahr&&p.type===type);
+  $('analysis-meter-info').textContent=pattern?'نمط التفعيلات: '+pattern.feet.map(f=>f.form).join(' · '):'لا يتوفر قالب مسموع لهذه الصورة.';
+}
+$('analysis-meter').addEventListener('change',updateAnalysisMeterInfo);
+$('analysis-play-meter').addEventListener('click',()=>{
+  const [bahr,type]=$('analysis-meter').value.split('|');
+  const pattern=buildPatterns().find(p=>p.bahr===bahr&&p.type===type);
+  if(!pattern){alert('لا يتوفر قالب لهذا البحر.');return;}
+  playProsodyAudio([pattern.code],$('analysis-play-meter'));
+});
+updateAnalysisMeterInfo();
+
 /* ============ اللوحة الجانبية ============ */
 const sidePanel=$('side-panel');
 $('open-analyze').addEventListener('click',()=>{
   sidePanel.classList.remove('open');
   $('home').style.display='none';
-  $('lab-page').style.display='none';
+  
   $('wheel-page').style.display='none';
   render();window.scrollTo(0,0);
 });
-$('open-wheel').addEventListener('click',()=>{sidePanel.classList.remove('open');$('lab-page').style.display='none';$('wheel-page').style.display='block';});
+$('open-wheel').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='block';});
 $('wheel-close').addEventListener('click',()=>$('wheel-page').style.display='none');
-$('open-lab').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='none';$('lab-page').style.display='block';});
-$('lab-close').addEventListener('click',()=>$('lab-page').style.display='none');
-$('lab-open-wheel').addEventListener('click',()=>{$('lab-page').style.display='none';$('wheel-page').style.display='block';});
-
-const labMeterSeen=new Set();
-METERS.forEach(([bahr,type])=>{
-  const key=bahr+'|'+type;
-  if(labMeterSeen.has(key))return;
-  labMeterSeen.add(key);
-  const option=document.createElement('option');
-  option.value=key;option.textContent=bahr+' — '+type;
-  $('lab-meter').appendChild(option);
-});
-function updateLabMeterInfo(){
-  const [bahr,type]=$('lab-meter').value.split('|');
-  const pattern=buildPatterns().find(p=>p.bahr===bahr&&p.type===type);
-  $('lab-meter-info').textContent=pattern?'نمط التفعيلات: '+pattern.feet.map(f=>f.form).join(' · '):'لا يتوفر قالب مسموع لهذه الصورة.';
-}
-$('lab-meter').addEventListener('change',updateLabMeterInfo);
-$('lab-play-meter').addEventListener('click',()=>{
-  const [bahr,type]=$('lab-meter').value.split('|');
-  const pattern=buildPatterns().find(p=>p.bahr===bahr&&p.type===type);
-  if(!pattern){alert('لا يتوفر قالب لهذا البحر.');return;}
-  playProsodyAudio([pattern.code],$('lab-play-meter'));
-});
-updateLabMeterInfo();
-
-$('lab-run').addEventListener('click',async()=>{
-  const ring=$('lab-ring-progress'),number=$('lab-progress-number'),steps=[...$('lab-steps').querySelectorAll('.lab-step')];
-  ring.style.strokeDasharray='314.16';ring.style.strokeDashoffset='314.16';
-  number.textContent='0%';steps.forEach(s=>s.classList.remove('done','current'));
-  for(let i=0;i<steps.length;i++){
-    steps[i].classList.add('current');
-    await new Promise(resolve=>setTimeout(resolve,420));
-    const value=Math.round((i+1)/steps.length*100);
-    ring.style.strokeDashoffset=String(314.16*(1-value/100));
-    number.textContent=value+'%';
-    steps[i].classList.remove('current');steps[i].classList.add('done');
-  }
-});
 $('side-toggle').addEventListener('click',()=>{
   sidePanel.classList.toggle('open');
 });
@@ -1276,8 +1296,17 @@ $('side-pdf').addEventListener('click',()=>{
 });
 
 /* ============ الأحداث ============ */
-let timer;
-inputEl.addEventListener('input',()=>{saveDraft();clearTimeout(timer);timer=setTimeout(render,150);});
+inputEl.addEventListener('input',()=>{
+  saveDraft();analysisRequested=false;
+  if(analysisTimer){clearInterval(analysisTimer);analysisTimer=null;}
+  showAnalysisStart();
+});
+$('analyze-button').addEventListener('click',()=>{
+  if(!inputEl.value.split(/\\r?\\n/).some(x=>parseText(x.trim()).length)){
+    resultEl.innerHTML='<div class="hint">اكتب نصًا قبل بدء التحليل.</div>';return;
+  }
+  analysisRequested=true;runAnalysis();
+});
 $('clear').addEventListener('click',()=>{editingId=null;for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value='';inputEl.value='';saveDraft();render();inputEl.focus();});
 function toggle(id,fn){const b=$(id);b.addEventListener('click',()=>{fn(b);render();});}
 toggle('mode-toggle',b=>{syllabicMode=!syllabicMode;b.querySelector('.btn-label').textContent=syllabicMode?'الترميز: ب –':'الترميز: / o';});
@@ -1388,7 +1417,7 @@ home.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
  if(go==='analyze'){window.scrollTo(0,0);}
  else $({write:'open-write',mishtar:'open-mishtar',saved:'open-saved'}[go]).click();
 }));
-$('open-home').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='none';$('lab-page').style.display='none';home.style.display='block';initFloat();});
+$('open-home').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='none';home.style.display='block';initFloat();});
 document.addEventListener('samt-splash-done',initFloat);
 
 window.SamtNavigation = {
@@ -1417,10 +1446,6 @@ window.SamtNavigation = {
     }
     if (visible('write-page')) {
       $('write-page').style.display = 'none';
-      return true;
-    }
-    if (visible('lab-page')) {
-      $('lab-page').style.display = 'none';
       return true;
     }
     if (visible('wheel-page')) {
