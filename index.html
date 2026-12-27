@@ -77,7 +77,6 @@
   <div class="side-section">
     <div class="label">العروض</div>
     <button id="open-wheel" class="btn side-wide"><span class="btn-label">دوائر الخليل</span></button>
-    <button id="open-lab" class="btn side-wide"><span class="btn-label">مختبر العروض</span></button>
   </div>
 
   <div class="side-section">
@@ -89,57 +88,6 @@
     </div>
   </div>
 </aside>
-
-<div id="lab-page" class="write-page" style="display:none">
-  <div class="write-content lab-content">
-    <div class="page-header">
-      <h2>مختبر العروض</h2>
-      <button id="lab-close" class="side-close" aria-label="إغلاق">-</button>
-    </div>
-    <p class="lab-intro">أدوات تجريبية لفهم الإيقاع العروضي ومراحل التحليل. دوائر الخليل هنا ثابتة للشرح ولا تختار بحرًا عشوائيًا.</p>
-
-    <section class="lab-card">
-      <h3>سماع البحر</h3>
-      <p>يُولَّد الإيقاع من نمط التفعيلات برمجيًا، دون ملفات صوتية جاهزة.</p>
-      <label for="lab-meter">البحر وصورته</label>
-      <select id="lab-meter" class="lab-meter-select"></select>
-      <div id="lab-meter-info" class="lab-meter-info">اختر بحرًا لسماع نمطه.</div>
-      <button class="btn lab-action" id="lab-play-meter"><span class="btn-label">سماع البحر</span></button>
-    </section>
-
-    <section class="lab-card">
-      <h3>دوائر الخليل</h3>
-      <p>عرض الدوائر العَروضية الخمس وأسماء البحور التي تضمها.</p>
-      <button class="btn lab-action" id="lab-open-wheel"><span class="btn-label">عرض دوائر الخليل</span></button>
-    </section>
-
-    <section class="lab-card">
-      <h3>حالة البداية</h3>
-      <p>هذه هي الحالة التي تظهر قبل إدخال النص في التحليل.</p>
-      <div class="lab-empty-state"><span class="lab-edit-icon">س</span><span>اكتب شطرًا أو بيتًا مشكولًا لبدء التقطيع.</span><span class="lab-caret"></span></div>
-    </section>
-
-    <section class="lab-card">
-      <h3>مراحل التحليل</h3>
-      <p>معاينة مراحل التقطيع ومطابقة البحر وعرض النتيجة.</p>
-      <div class="lab-progress-wrap">
-        <div class="lab-ring">
-          <svg viewBox="0 0 120 120" aria-hidden="true">
-            <circle class="lab-ring-track" cx="60" cy="60" r="50"/>
-            <circle id="lab-ring-progress" class="lab-ring-progress" cx="60" cy="60" r="50"/>
-          </svg>
-          <span id="lab-progress-number">0%</span>
-        </div>
-      </div>
-      <div id="lab-steps" class="lab-steps">
-        <div class="lab-step"><i></i><span>تقطيع النص</span></div>
-        <div class="lab-step"><i></i><span>مطابقة البحر</span></div>
-        <div class="lab-step"><i></i><span>عرض النتيجة</span></div>
-      </div>
-      <button class="btn lab-action" id="lab-run"><span class="btn-label">معاينة مراحل التحليل</span></button>
-    </section>
-  </div>
-</div>
 
 <div id="wheel-page" class="write-page" style="display:none">
   <div class="write-content wheel-content">
@@ -260,7 +208,16 @@
 </header>
 <main>
   <textarea id="input" placeholder="كتابة الشطر…" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+  <section class="analysis-meter-tools">
+    <label for="analysis-meter">سماع البحر وصورته</label>
+    <div class="analysis-meter-row">
+      <select id="analysis-meter" aria-label="اختر البحر وصورته"></select>
+      <button class="btn" id="analysis-play-meter"><span class="btn-label">سماع البحر</span></button>
+    </div>
+    <div id="analysis-meter-info" class="analysis-meter-info">اختر بحرًا لسماع نمطه.</div>
+  </section>
   <div class="controls">
+    <button class="btn analyze-action" id="analyze-button"><span class="btn-label">تحليل القصيدة</span></button>
     <button class="btn" id="clear"><span class="btn-label">مسح</span></button>
     <button class="btn" id="mode-toggle"><span class="btn-label">الترميز: / o</span></button>
     <button class="btn" id="verse-toggle"><span class="btn-label">الوضع: شطر</span></button>
