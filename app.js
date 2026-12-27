@@ -1254,7 +1254,7 @@ document.addEventListener('click',e=>{
   const pdf=e.target.closest('[data-pdf]');
   if(pdf){
     const poem=loadNotebook().find(x=>x.id===pdf.dataset.pdf);
-    if(poem)saveBooklet(pdf,poem.title,poem.poet,toBayts(poem.text),poem.tashtir?mineOf(poem.tashtir.cut):null);
+    if(poem)saveBooklet(pdf,poem.title,poem.poet||loadDefaultPoet(),toBayts(poem.text),poem.tashtir?mineOf(poem.tashtir.cut):null);
     return;
   }
   const o=e.target.closest('[data-open]');
@@ -1290,7 +1290,7 @@ $('side-pdf').addEventListener('click',()=>{
   const bayts=toBayts(inputEl.value).filter(b=>b[1]);
   if(!bayts.length){alert('أدخل قصيدة من أبيات كاملة أولًا.');return;}
   const saved=loadNotebook().find(p=>p.id===editingId);
-  saveBooklet($('side-pdf'),saved?saved.title:'',saved?saved.poet:loadDefaultPoet(),bayts,null);
+  saveBooklet($('side-pdf'),saved?saved.title:'',saved&&saved.poet?saved.poet:loadDefaultPoet(),bayts,null);
 });
 
 /* ============ الأحداث ============ */
@@ -1331,7 +1331,7 @@ $('m-save').addEventListener('click',mSave);
 $('m-pdf').addEventListener('click',()=>{const b=mComplete();if(b)saveBooklet($('m-pdf'),M.title.trim(),M.poet.trim(),b,mineOf(M.cut));});
 $('v-close').addEventListener('click',()=>{$('view-page').style.display='none';renderSavedPage();});
 $('v-info').addEventListener('click',()=>{const p=viewItem();if(p)showInAnalyzer(p.text,p.type==='tashtir'?null:p.id);});
-$('v-pdf').addEventListener('click',()=>{const p=viewItem();if(p)saveBooklet($('v-pdf'),p.title,p.poet,toBayts(p.text),p.tashtir?mineOf(p.tashtir.cut):null);});
+$('v-pdf').addEventListener('click',()=>{const p=viewItem();if(p)saveBooklet($('v-pdf'),p.title,p.poet||loadDefaultPoet(),toBayts(p.text),p.tashtir?mineOf(p.tashtir.cut):null);});
 $('v-edit').addEventListener('click',()=>{
   const p=viewItem();if(!p)return;
   if(p.type==='tashtir'&&p.tashtir){
