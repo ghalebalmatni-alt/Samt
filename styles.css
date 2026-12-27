@@ -443,37 +443,28 @@ body.splash-active{overflow:hidden}
 .prosody-audio-btn:disabled{opacity:.65;cursor:wait}
 
 
-/* ===== مختبر العروض ===== */
-.lab-content{max-width:820px}
-.lab-intro{color:var(--violet);text-align:center;margin:4px 0 16px}
-.lab-card{background:var(--panel);border:1px solid var(--crimson);border-radius:14px;padding:15px;margin:12px 0;box-shadow:0 5px 18px rgba(0,0,0,.18)}
-.lab-card h3{font-family:'Amiri',serif;font-size:21px;color:var(--beige);margin:0 0 4px}
-.lab-card p{font-size:13px;color:var(--violet);margin:0 0 12px}
-.lab-feedback-stage{min-height:76px;display:flex;align-items:center;justify-content:center;border:1px dashed rgba(158,27,50,.7);border-radius:10px;background:rgba(13,10,20,.32);margin:10px 0;padding:12px}
-.lab-feedback-message{font-family:'Amiri',serif;font-size:22px;color:var(--beige);text-align:center}
-.lab-feedback-stage.lab-feedback-error{animation:labShake .38s ease;border-color:var(--err);color:var(--err)}
-.lab-feedback-stage.lab-feedback-success{animation:labPulse .42s ease;border-color:var(--violet)}
-@keyframes labShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-@keyframes labPulse{0%{transform:scale(.98);box-shadow:0 0 0 rgba(142,111,193,0)}55%{transform:scale(1.02);box-shadow:0 0 22px rgba(142,111,193,.25)}100%{transform:scale(1);box-shadow:0 0 0 rgba(142,111,193,0)}}
-.lab-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.lab-action{width:100%;min-height:44px}
-.lab-meter-select{width:100%;min-height:44px;padding:8px;background:var(--bg);color:var(--beige);border:1px solid var(--crimson);border-radius:8px;font:16px 'Noto Naskh Arabic',serif}
-.lab-meter-info{color:var(--violet);font-size:13px;margin:10px 0;text-align:center}
-.lab-empty-state{display:flex;align-items:center;justify-content:center;gap:10px;min-height:70px;padding:12px;border:1px dashed var(--crimson);border-radius:10px;color:var(--beige);text-align:center}
-.lab-edit-icon{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--crimson);color:var(--beige);font-family:'Amiri',serif}
-.lab-caret{width:2px;height:22px;background:var(--violet);animation:labCaret 1s steps(2,start) infinite}
-@keyframes labCaret{to{opacity:0}}
-.lab-progress-wrap{display:flex;justify-content:center;padding:10px}
-.lab-ring{position:relative;width:130px;height:130px}
-.lab-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.lab-ring-track,.lab-ring-progress{fill:none;stroke-width:8}
-.lab-ring-track{stroke:rgba(142,111,193,.18)}
-.lab-ring-progress{stroke:var(--crimson);stroke-linecap:round;stroke-dasharray:314.16;stroke-dashoffset:314.16;transition:stroke-dashoffset .35s ease}
-.lab-ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:21px;color:var(--beige);font-weight:700}
-.lab-steps{display:grid;gap:8px;margin:4px 0 12px}
-.lab-step{display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid rgba(142,111,193,.2);border-radius:8px;color:var(--violet);font-size:13px}
-.lab-step i{width:9px;height:9px;border-radius:50%;background:rgba(142,111,193,.3)}
-.lab-step.current{border-color:var(--crimson);color:var(--beige)}
-.lab-step.current i{background:var(--crimson);box-shadow:0 0 10px rgba(158,27,50,.55)}
-.lab-step.done{border-color:var(--violet);color:var(--beige)}
-.lab-step.done i{background:var(--violet)}
+
+/* أدوات التحليل المنقولة من المختبر */
+.analysis-meter-tools{margin:12px 0 14px;padding:12px;background:var(--panel);border:1px solid rgba(158,27,50,.62);border-radius:12px}
+.analysis-meter-tools>label{display:block;color:var(--beige);font-weight:700;margin-bottom:7px}
+.analysis-meter-row{display:flex;gap:8px;align-items:stretch}
+.analysis-meter-row select{flex:1;min-width:0;min-height:44px;padding:7px 10px;background:var(--bg);color:var(--beige);border:1px solid var(--crimson);border-radius:8px;font:15px 'Noto Naskh Arabic',serif}
+.analysis-meter-row .btn{min-width:112px}
+.analysis-meter-info{margin-top:7px;color:var(--violet);font-size:12px;text-align:center}
+.analyze-action{width:100%;min-height:48px;border-color:#D20A3A;background:linear-gradient(135deg,#9E1B32,#4B0718)}
+.analyze-action .btn-label{font-size:17px}
+.analysis-progress-card{display:flex;align-items:center;gap:13px;margin:10px 0;padding:10px 12px;background:linear-gradient(110deg,rgba(28,12,22,.98),rgba(23,17,31,.96));border:1px solid rgba(210,10,58,.48);border-radius:13px;min-height:88px}
+.analysis-progress-ring{position:relative;flex:0 0 68px;width:68px;height:68px}
+.analysis-progress-ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.analysis-ring-track,.analysis-ring-value{fill:none;stroke-width:8}
+.analysis-ring-track{stroke:rgba(230,211,179,.12)}
+.analysis-ring-value{stroke:#D20A3A;stroke-linecap:round;transition:stroke-dashoffset .16s linear;filter:drop-shadow(0 0 4px rgba(255,20,75,.92)) drop-shadow(0 0 9px rgba(158,27,50,.78))}
+.analysis-progress-ring span{position:absolute;inset:0;display:grid;place-items:center;color:#F5D9DF;font:700 16px 'Amiri',serif;text-shadow:0 0 9px rgba(255,20,75,.7)}
+.analysis-progress-ring.is-loading svg{animation:analysisRingSpin 1.15s linear infinite}
+.analysis-progress-ring.is-loading .analysis-ring-value{stroke:#F0184B;filter:drop-shadow(0 0 6px #F0184B) drop-shadow(0 0 13px #9E1B32)}
+.analysis-progress-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.analysis-progress-copy strong{font:700 16px 'Amiri',serif;color:#F0D8DF}
+.analysis-progress-copy span{font-size:12px;color:var(--violet);line-height:1.6}
+@keyframes analysisRingSpin{to{transform:rotate(270deg)}}
+@media(max-width:380px){.analysis-meter-row{flex-direction:column}.analysis-meter-row .btn{width:100%}.analysis-progress-card{gap:9px;padding:9px}}
+@media(prefers-reduced-motion:reduce){.analysis-progress-ring.is-loading svg{animation:none}}
