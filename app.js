@@ -88,31 +88,42 @@ function writing(reading,bad){
     return '<span class="'+cls+'">'+u.ch+v+'</span>';
   }).join('')+'</div>';
 }
-function buildProsodyAudioIntervals(codes){
+function buildProsodyAudioIntervals(symbols){
+  const parts=Array.isArray(symbols)?symbols:[symbols];
   const intervals=[];
-  codes.forEach((raw,footIndex)=>{
-    const code=String(raw||'');
-    const syllables=[];
+  for(let partIndex=0;partIndex<parts.length;partIndex++){
+    const code=String(parts[partIndex]||'');
+    if(!code||code.includes('?'))return null;
+    const hits=[];
     for(let i=0;i<code.length;i++){
-      if(code[i]!=='/')continue;
-      const long=code[i+1]==='o';
-      syllables.push(long?2:1);
-      if(long)i++;
+      if(code[i]==='/'){
+        const long=code[i+1]==='o';
+        hits.push(long?305:170);
+        if(long)i++;
+      }else if(code[i]==='o'){
+        if(hits.length)hits[hits.length-1]=305;
+        else hits.push(305);
+      }
     }
-    if(!syllables.length)syllables.push(1);
-    syllables.forEach((units,index)=>{
-      const footPause=index===syllables.length-1&&footIndex<codes.length-1?115:0;
-      intervals.push((units===2?255:135)+footPause);
-    });
-  });
-  if(intervals.length)intervals[intervals.length-1]=180;
+    if(!hits.length)return null;
+    if(partIndex<parts.length-1)hits[hits.length-1]+=(partIndex%2===0?190:520);
+    intervals.push(...hits);
+  }
   return intervals;
 }
-async function playProsodyAudio(codes,button){
-  const label=button.textContent;
-  const intervals=buildProsodyAudioIntervals(codes);
+function audioButton(label,symbols){
+  const list=(Array.isArray(symbols)?symbols:[symbols]).filter(Boolean);
+  if(!list.length||list.some(code=>String(code).includes('?')))
+    return '<div class="note audio-note">أكمل التشكيل حتى يمكن تحويل التقطيع الفعلي إلى إيقاع.</div>';
+  return '<div class="prosody-audio-row"><button type="button" class="btn prosody-audio-btn" data-samt-audio="'+esc(JSON.stringify(list))+'"><span class="btn-label">'+label+'</span></button></div>';
+}
+async function playProsodyAudio(symbols,button){
+  const label=button.querySelector('.btn-label')?.textContent||button.textContent;
+  const intervals=buildProsodyAudioIntervals(symbols);
+  if(!intervals){alert('لا يمكن توليد الإيقاع قبل اكتمال التقطيع والتشكيل.');return;}
   button.disabled=true;
-  button.textContent='يُشغَّل الإيقاع…';
+  if(button.querySelector('.btn-label'))button.querySelector('.btn-label').textContent='يُشغَّل الإيقاع…';
+  else button.textContent='يُشغَّل الإيقاع…';
   try{
     const native=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SamtAudio;
     if(native&&native.playPattern){
@@ -150,11 +161,27 @@ async function playProsodyAudio(codes,button){
     alert('تعذر تشغيل الإيقاع. '+(error&&error.message?error.message:''));
   }finally{
     button.disabled=false;
-    button.textContent=label;
+    if(button.querySelector('.btn-label'))button.querySelector('.btn-label').textContent=label;
+    else button.textContent=label;
   }
 }
+function selectedShatrSymbol(text){
+  const reads=readings(text),found=searchShatr(reads);
+  return found&&found.list[0]&&found.list[0].r?found.list[0].r.sym:(reads[0]?reads[0].sym:'');
+}
+function selectedBaytSymbols(bayt,meter){
+  const r1=readings(bayt.sadr),r2=readings(bayt.ajz);
+  let found=searchVerse(r1,r2);
+  if(meter){
+    const same=searchVerseForMeter(r1,r2,meter.key);
+    if(same&&same.list[0]&&same.list[0].d===0)found=same;
+  }
+  if(found&&found.list[0]&&found.list[0].s1&&found.list[0].s2)
+    return [found.list[0].s1.r.sym,found.list[0].s2.r.sym];
+  return [selectedShatrSymbol(bayt.sadr),selectedShatrSymbol(bayt.ajz)];
+}
 
-function shatrView(hit){
+function shatrView(hit,includeAudio=true){
   const {r,p}=hit,a=align(r.sym,p.feet);
   let h=block('الكتابة العروضية',writing(r,a.badSym)+'<div class="sym-row" dir="ltr">'+fmt(r.sym)+'</div>'+
     '<div class="analysis-legend"><span><i></i> المتحرك</span><span><i class="sakin"></i> الساكن</span><span><i class="bad"></i> موضع اختلاف الوزن أو نقص التشكيل</span></div>'+
@@ -173,8 +200,7 @@ function shatrView(hit){
       '<button type="button" class="foot-info-toggle" aria-expanded="false" data-foot-toggle="'+i+'">تفصيل التفعيلة</button>'+
       '<div class="foot-detail" data-foot-detail="'+i+'">'+esc(detail)+'</div></div>';
   }).join('')+'</div>');
-  const audioPattern=p.feet.map(f=>f.code).join('|');
-  h+='<div class="prosody-audio-row"><button type="button" class="btn prosody-audio-btn" data-samt-audio="'+esc(audioPattern)+'">سماع الإيقاع العروضي</button></div>';
+  if(includeAudio)h+=audioButton('سماع الشطر',[r.sym]);
   if(r.used.length)h+=block('القواعد المطبقة',r.used.map(x=>'<span class="rule-tag used">'+x+'</span>').join(' '));
   return h;
 }
@@ -192,15 +218,15 @@ function header(title,res,complete=true){
   return block(title,h,'bahr-verified');
 }
 
-function single(reads,text){
+function single(reads,text,includeAudio=true){
   const res=searchShatr(reads);if(!res)return '<div class="hint">تعذّر التعرف على الوزن</div>';
   let h=text&&missingMarks(text).length?'<div class="note">'+missingText(text)+'</div>':'';
   if(res.list[0].d){
     const c=completions(reads);
     if(c.length)h+=block('إن كان الشطر لم يكتمل','<div class="cands">'+c.slice(0,6).map(x=>'<div class="cand"><span class="nm">'+x.p.bahr+' ('+x.p.type+')</span><span class="code" dir="ltr">'+fmt(x.rest)+'</span></div>').join('')+'</div>');
   }
-  if(!bahrOn)return block('الكتابة العروضية',writing(res.list[0].r,[])+'<div class="sym-row" dir="ltr">'+fmt(res.list[0].r.sym)+'</div>');
-  return h+header('البحر',res,!reads.some(r=>r.sym.includes('?')))+shatrView(res.list[0]);
+  if(!bahrOn)return block('الكتابة العروضية',writing(res.list[0].r,[])+'<div class="sym-row" dir="ltr">'+fmt(res.list[0].r.sym)+'</div>')+(includeAudio?audioButton('سماع الشطر',[res.list[0].r.sym]):'');
+  return h+header('البحر',res,!reads.some(r=>r.sym.includes('?')))+shatrView(res.list[0],includeAudio);
 }
 
 /* ============ المرحلة 2: القافية ============ */
@@ -387,6 +413,8 @@ function renderSavedPage(){
       meta.map(m=>'<div class="saved-meta">'+m+'</div>').join('')+
       '</div>'+
       '<div class="saved-item-actions">'+
+      '<button class="btn" data-analyze="'+esc(p.id)+'"><span class="btn-label">تحليل</span></button>'+
+      '<button class="btn" data-pdf="'+esc(p.id)+'"><span class="btn-label">كتيّب PDF</span></button>'+
       '<button class="btn" data-del="'+esc(p.id)+'"><span class="btn-label">حذف</span></button>'+
       '</div></div>';
   }).join('');
@@ -527,19 +555,21 @@ function nbImport(file){
   reader.onload=()=>{
     try{
       const data=JSON.parse(reader.result);
-      const imported=Array.isArray(data)?data:(data.poems||[]);
+      const imported=Array.isArray(data)?data:(Array.isArray(data.poems)?data.poems:null);
+      if(!imported)throw new Error('صيغة ملف JSON غير معروفة');
       const existing=loadNotebook();
       let added=0,skipped=0;
       for(const p of imported){
         if(!p||!p.text){skipped++;continue;}
         const title=p.title||'بلا عنوان';
         if(existing.some(x=>x.title===title&&x.text===p.text)){skipped++;continue;}
+        const facts=poemFacts(toBayts(p.text));
         existing.push({
           id:(p.id&&!existing.some(x=>x.id===p.id))?p.id:('p'+Date.now()+Math.random().toString(36).slice(2,7)),
           title:p.title||'بلا عنوان',
           poet:p.poet||'',
-          bahr:p.bahr||'',
-          rawi:p.rawi||'',
+          bahr:facts.bahr!=='غير محدد'?facts.bahr:(p.bahr||''),
+          rawi:facts.rawi!=='غير محدد'?facts.rawi:(p.rawi||''),
           text:p.text,
           ...(p.type==='tashtir'&&p.tashtir?{type:'tashtir',tashtir:p.tashtir}:{})
         });
@@ -547,10 +577,10 @@ function nbImport(file){
       }
       if(saveNotebook(existing)){
         renderSavedPage();
-        alert('استورد '+added+' قصيدة'+(skipped?' (تخطى '+skipped+')':''));
+        alert('استورد '+added+' قصيدة، وأُعيد تحليل الوزن والروي'+(skipped?' (تخطى '+skipped+')':''));
       }else alert('تعذر الحفظ بعد الاستيراد');
     }catch(e){
-      alert('ملف JSON غير صالح');
+      alert('ملف JSON غير صالح أو لا يحتوي على قصائد صالحة.');
     }
   };
   reader.readAsText(file);
@@ -584,7 +614,11 @@ function poemFacts(bayts){
   const full=bayts.filter(b=>b[0]&&b[1]);let bahr='غير محدد',rawi='غير محدد';
   if(full.length){
     const pairs=full.map(b=>[readings(b[0]),readings(b[1])]);
-    let m=poemMeter(pairs);
+    let m=full.length>1?poemMeter(pairs):null;
+    if(!m&&full.length===1){
+      const one=searchVerse(pairs[0][0],pairs[0][1]);
+      if(one&&one.list[0])m=one.list[0];
+    }
     if(m)bahr=m.bahr+' ('+m.type+')';
     const r=detectAutoRawi(full.map(b=>analyzeQafiyaEnd(b[1],rawiOverride)).filter(q=>q&&q.rawi));
     if(r)rawi=letterName(r.letter);
