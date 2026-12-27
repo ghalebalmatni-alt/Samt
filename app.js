@@ -1147,6 +1147,13 @@ function openWritePage(){
 }
 /* ============ اللوحة الجانبية ============ */
 const sidePanel=$('side-panel');
+$('open-analyze').addEventListener('click',()=>{
+  sidePanel.classList.remove('open');
+  $('home').style.display='none';
+  $('lab-page').style.display='none';
+  $('wheel-page').style.display='none';
+  render();window.scrollTo(0,0);
+});
 $('open-wheel').addEventListener('click',()=>{sidePanel.classList.remove('open');$('lab-page').style.display='none';$('wheel-page').style.display='block';});
 $('wheel-close').addEventListener('click',()=>$('wheel-page').style.display='none');
 $('open-lab').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='none';$('lab-page').style.display='block';});
