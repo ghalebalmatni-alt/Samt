@@ -93,7 +93,7 @@ function wordUnits(L){
     if(base==='ى'&&!v){push('o','ى');continue;}
     if(isAlef(L[i])&&!v){
       if(last&&i>0&&L[i-1].base==='و'&&!voiced(L[i-1]))continue;
-      push('o',base,null,ana&&last?'drop':null);continue;
+      push('o',base,null,ana&&last?'ana':null);continue;
     }
     if('وي'.includes(base)&&!v&&!shadda){push('o',base);continue;}
     if(shadda)push('o',base);
@@ -136,8 +136,8 @@ function readings(text){
       if(!u.opt)next.push(take);
       else if(list.length>32)next.push(u.opt==='drop'?take:r);
       else{
-        const note=u.opt==='drop'?'حذف ألف «أنا»':u.opt==='add-mim'?'إشباع ميم الجماعة':'إشباع الهاء';
-        if(u.opt==='drop')next.push(take,{sym:r.sym,map:r.map,used:r.used.concat(note)});
+        const note=u.opt==='ana'?'إشباع نون «أنا»':u.opt==='add-mim'?'إشباع ميم الجماعة':'إشباع الهاء';
+        if(u.opt==='ana')next.push({sym:r.sym,map:r.map,used:r.used},{...take,used:r.used.concat(note)});
         else next.push(r,{...take,used:r.used.concat(note)});
       }
     }
@@ -234,7 +234,7 @@ function bestFor(reads,p,k){
   for(const r of reads){const d=distance(r.sym,p.code,k);if(d<=k&&(!best||d<best.d||(d===best.d&&r.used.length<best.r.used.length)))best={d,r,p};}
   return best;
 }
-const rank=(a,b)=>a.d-b.d||a.z-b.z;
+const rank=(a,b)=>a.d-b.d||(a.usedCount||0)-(b.usedCount||0)||a.z-b.z;
 
 function searchShatr(reads){
   const all=buildPatterns();let compared=0;
@@ -244,7 +244,7 @@ function searchShatr(reads){
       if(!reads.some(r=>Math.abs(r.sym.length-p.code.length)<=k))continue;
       compared++;
       const h=bestFor(reads,p,k);if(!h)continue;
-      const item={...h,z:p.z+(p.pos==='تصريع'?0.5:0),bahr:p.bahr,type:p.type},key=p.bahr+p.type,old=by.get(key);
+      const item={...h,z:p.z+(p.pos==='تصريع'?0.5:0),usedCount:h.r.used.length,bahr:p.bahr,type:p.type},key=p.bahr+p.type,old=by.get(key);
       if(!old||rank(item,old)<0)by.set(key,item);
     }
     if(by.size)return {list:[...by.values()].sort(rank),k,compared,total:all.length};
@@ -264,17 +264,17 @@ function searchVerseForMeter(reads1,reads2,meterKey){
       const reads=p.pos==='ضرب'?reads2:reads1;
       compared++;
       const h=bestFor(reads,p,k);if(!h)continue;
-      h.z=p.z;
+      h.z=p.z;h.usedCount=h.r.used.length;
       put(p.pos==='ضرب'?ajz:sadr,p.pair,h);
       if(p.pos==='تصريع'){
         const h2=bestFor(reads2,p,k);
-        if(h2){h2.z=p.z;put(ajz,p.pair,h2);}
+        if(h2){h2.z=p.z;h2.usedCount=h2.r.used.length;put(ajz,p.pair,h2);}
       }
     }
     const by=new Map();
     for(const [pair,a] of sadr){
       const b=ajz.get(pair);if(!b||a.d+b.d>k)continue;
-      put(by,pair,{d:a.d+b.d,z:a.z+b.z,bahr:a.p.bahr,type:a.p.type,s1:a,s2:b});
+      put(by,pair,{d:a.d+b.d,usedCount:(a.usedCount||0)+(b.usedCount||0),z:a.z+b.z,bahr:a.p.bahr,type:a.p.type,s1:a,s2:b});
     }
     if(by.size)return {list:[...by.values()].sort(rank),k,compared,total:all.length};
   }
@@ -290,9 +290,9 @@ function searchVerse(reads1,reads2){
       const reads=p.pos==='ضرب'?reads2:reads1;
       compared++;
       const h=bestFor(reads,p,k);if(!h)continue;
-      h.z=p.z;
+      h.z=p.z;h.usedCount=h.r.used.length;
       put(p.pos==='ضرب'?ajz:sadr,p.pair,h);
-      if(p.pos==='تصريع'){const h2=bestFor(reads2,p,k);if(h2){h2.z=p.z;put(ajz,p.pair,h2);}}
+      if(p.pos==='تصريع'){const h2=bestFor(reads2,p,k);if(h2){h2.z=p.z;h2.usedCount=h2.r.used.length;put(ajz,p.pair,h2);}}
     }
     const by=new Map();
     for(const [pair,a] of sadr){
