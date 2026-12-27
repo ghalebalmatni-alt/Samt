@@ -1270,7 +1270,7 @@ $('side-json').addEventListener('click',()=>{
   const poem={
     ...(saved||{}),
     id:saved?saved.id:'p'+Date.now(),
-    title:saved?saved.title:(text.split(/\\r?\\n/)[0].slice(0,40)||'بلا عنوان'),
+    title:saved?saved.title:(text.split(/\r?\n/)[0].slice(0,40)||'بلا عنوان'),
     poet:saved?saved.poet:loadDefaultPoet(),
     bahr:facts.bahr!=='غير محدد'?facts.bahr:(saved?saved.bahr||'':''),
     rawi:facts.rawi!=='غير محدد'?facts.rawi:(saved?saved.rawi||'':''),
