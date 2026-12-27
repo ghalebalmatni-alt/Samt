@@ -952,13 +952,15 @@ function renderAnalysisNow(){
       const qafiyas=bayts.map(b=>analyzeQafiyaEnd(b.ajz,rawiOverride));
       const meter=bayts.length>1?poemMeter(bayts.map(b=>[readings(b.sadr),readings(b.ajz)])):null;
       h+=buildPoemSummary(bayts,qafiyas,meter);
-      h+=audioButton('سماع القصيدة كاملة',bayts.flatMap(b=>selectedBaytSymbols(b,meter)));
+      const poemAudioSymbols=bayts.flatMap(b=>selectedBaytSymbols(b,meter));
+      if(lines.length%2===1)poemAudioSymbols.push(selectedShatrSymbol(lines[lines.length-1]));
+      h+=audioButton('سماع القصيدة كاملة',poemAudioSymbols);
       for(let i=0;i<bayts.length;i++){
         h+=renderBayt(bayts[i],i+1,false,null,meter);
       }
       if(lines.length%2===1){
         h+='<div class="hint">السطر الأخير فردي — عالجه كشطر مستقل</div>';
-        h+=single(readings(lines[lines.length-1]),lines[lines.length-1]);
+        h+=single(readings(lines[lines.length-1]),lines[lines.length-1],false);
       }
     }
   }else if(viewMode==='bayt'){
