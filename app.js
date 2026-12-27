@@ -933,7 +933,7 @@ function renderBayt(bayt,index,includeQafiya,issues,meter){
     h+='<div class="sh-header">الصدر</div>'+shatrView(bahrRes.list[0].s1,false);
     h+='<div class="sh-header">العجز</div>'+shatrView(bahrRes.list[0].s2,false);
   }else{
-    if(bahrOn&&!short.length)h+='<div class="agree-no">⚠ لم أجد وزنًا مطابقًا لهذا البيت.</div>';
+    if(!short.length)h+='<div class="agree-no">⚠ لم أجد وزنًا مطابقًا لهذا البيت.</div>';
     h+=single(readings(bayt.sadr),bayt.sadr,false);
     h+=single(readings(bayt.ajz),bayt.ajz,false);
   }
