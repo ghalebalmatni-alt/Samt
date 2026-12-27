@@ -75,7 +75,7 @@ jobs:
           }
           """ + root_text
           if "kotlin-android" not in app_text:
-              app_text += "\\napply plugin: 'kotlin-android'\\n"
+              app_text += "\napply plugin: 'kotlin-android'\n"
           root.write_text(root_text, encoding="utf-8")
           app.write_text(app_text, encoding="utf-8")
           PY
