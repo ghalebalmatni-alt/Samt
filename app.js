@@ -30,9 +30,9 @@ function signalFeedback(state,kind){
   if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate(state==='success'?35:[45,35,45]);
 }
 function analysisFeedbackState(){
+  const no=resultEl.querySelector('.agree-no');
   const yes=resultEl.querySelector('.bahr-verified .agree-yes, .poem-summary .agree-yes');
-  const no=resultEl.querySelector('.bahr-verified .agree-no, .poem-summary .agree-no');
-  return yes?'success':no?'error':null;
+  return no?'error':yes?'success':null;
 }
 
 function addCorners(){
