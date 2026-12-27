@@ -758,7 +758,7 @@ function showInAnalyzer(text,id){
   inputEl.value=text;editingId=id;
   viewMode=toBayts(text).length>1?'poem':'bayt';
   $('verse-toggle').querySelector('.btn-label').textContent=VIEW_LABELS[viewMode];
-  for(const p of ['home','mishtar-page','view-page','saved-page'])$(p).style.display='none';
+  for(const p of ['home','mishtar-page','view-page','saved-page','lab-page','wheel-page'])$(p).style.display='none';
   saveDraft();render();window.scrollTo(0,0);
 }
 
@@ -911,14 +911,15 @@ function renderBayt(bayt,index,includeQafiya,issues,meter){
   if(includeQafiya&&qafiya)h+=renderQafiyaCard(qafiya,issues||null);
 
   if(bahrOn&&bahrRes){
-    h+='<div class="sh-header">الصدر</div>'+shatrView(bahrRes.list[0].s1);
-    h+='<div class="sh-header">العجز</div>'+shatrView(bahrRes.list[0].s2);
+    h+='<div class="sh-header">الصدر</div>'+shatrView(bahrRes.list[0].s1,false);
+    h+='<div class="sh-header">العجز</div>'+shatrView(bahrRes.list[0].s2,false);
   }else{
-    h+=single(readings(bayt.sadr),bayt.sadr);
-    h+=single(readings(bayt.ajz),bayt.ajz);
+    h+=single(readings(bayt.sadr),bayt.sadr,false);
+    h+=single(readings(bayt.ajz),bayt.ajz,false);
   }
 
-  if(viewMode==='bayt'){
+  if(viewMode!=='shatr'){
+    if(viewMode==='poem'){} 
     const bahrName=bahrRes&&bahrRes.list[0]?bahrRes.list[0].bahr+' ('+bahrRes.list[0].type+')':'غير محدد';
     const rawiName=qafiya&&qafiya.rawi?letterName(qafiya.rawi):'غير محدد';
     h+='<div class="publish-row"><button class="btn publish-btn" data-sadr="'+
@@ -951,6 +952,7 @@ function renderAnalysisNow(){
       const qafiyas=bayts.map(b=>analyzeQafiyaEnd(b.ajz,rawiOverride));
       const meter=bayts.length>1?poemMeter(bayts.map(b=>[readings(b.sadr),readings(b.ajz)])):null;
       h+=buildPoemSummary(bayts,qafiyas,meter);
+      h+=audioButton('سماع القصيدة كاملة',bayts.flatMap(b=>selectedBaytSymbols(b,meter)));
       for(let i=0;i<bayts.length;i++){
         h+=renderBayt(bayts[i],i+1,false,null,meter);
       }
@@ -1126,8 +1128,60 @@ function openWritePage(){
 }
 /* ============ اللوحة الجانبية ============ */
 const sidePanel=$('side-panel');
-$('open-wheel').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='block';});
+$('open-wheel').addEventListener('click',()=>{sidePanel.classList.remove('open');$('lab-page').style.display='none';$('wheel-page').style.display='block';});
 $('wheel-close').addEventListener('click',()=>$('wheel-page').style.display='none');
+$('open-lab').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='none';$('lab-page').style.display='block';});
+$('lab-close').addEventListener('click',()=>$('lab-page').style.display='none');
+$('lab-open-wheel').addEventListener('click',()=>{$('lab-page').style.display='none';$('wheel-page').style.display='block';});
+
+const labMeterSeen=new Set();
+METERS.forEach(([bahr,type])=>{
+  const key=bahr+'|'+type;
+  if(labMeterSeen.has(key))return;
+  labMeterSeen.add(key);
+  const option=document.createElement('option');
+  option.value=key;option.textContent=bahr+' — '+type;
+  $('lab-meter').appendChild(option);
+});
+function updateLabMeterInfo(){
+  const [bahr,type]=$('lab-meter').value.split('|');
+  const pattern=buildPatterns().find(p=>p.bahr===bahr&&p.type===type);
+  $('lab-meter-info').textContent=pattern?'نمط التفعيلات: '+pattern.feet.map(f=>f.form).join(' · '):'لا يتوفر قالب مسموع لهذه الصورة.';
+}
+$('lab-meter').addEventListener('change',updateLabMeterInfo);
+$('lab-play-meter').addEventListener('click',()=>{
+  const [bahr,type]=$('lab-meter').value.split('|');
+  const pattern=buildPatterns().find(p=>p.bahr===bahr&&p.type===type);
+  if(!pattern){alert('لا يتوفر قالب لهذا البحر.');return;}
+  playProsodyAudio([pattern.code],$('lab-play-meter'));
+});
+updateLabMeterInfo();
+
+$('lab-error').addEventListener('click',()=>{
+  const stage=$('lab-feedback-stage'),message=$('lab-feedback-message');
+  stage.classList.remove('lab-feedback-success','lab-feedback-error');void stage.offsetWidth;
+  stage.classList.add('lab-feedback-error');message.textContent='هناك كسر في الوزن';
+  if(typeof navigator!=='undefined'&&navigator.vibrate)navigator.vibrate([45,35,45]);
+});
+$('lab-correct').addEventListener('click',()=>{
+  const stage=$('lab-feedback-stage'),message=$('lab-feedback-message');
+  stage.classList.remove('lab-feedback-success','lab-feedback-error');void stage.offsetWidth;
+  stage.classList.add('lab-feedback-success');message.textContent='الوزن مطابق';
+  if(typeof navigator!=='undefined'&&navigator.vibrate)navigator.vibrate(35);
+});
+$('lab-run').addEventListener('click',async()=>{
+  const ring=$('lab-ring-progress'),number=$('lab-progress-number'),steps=[...$('lab-steps').querySelectorAll('.lab-step')];
+  ring.style.strokeDasharray='314.16';ring.style.strokeDashoffset='314.16';
+  number.textContent='0%';steps.forEach(s=>s.classList.remove('done','current'));
+  for(let i=0;i<steps.length;i++){
+    steps[i].classList.add('current');
+    await new Promise(resolve=>setTimeout(resolve,420));
+    const value=Math.round((i+1)/steps.length*100);
+    ring.style.strokeDashoffset=String(314.16*(1-value/100));
+    number.textContent=value+'%';
+    steps[i].classList.remove('current');steps[i].classList.add('done');
+  }
+});
 $('side-toggle').addEventListener('click',()=>{
   sidePanel.classList.toggle('open');
 });
@@ -1149,13 +1203,25 @@ $('sf-save').addEventListener('click',savedSaveForm);
 document.addEventListener('click',e=>{
   const audio=e.target.closest('[data-samt-audio]');
   if(audio){
-    playProsodyAudio(audio.dataset.samtAudio.split('|'),audio);
+    try{playProsodyAudio(JSON.parse(audio.dataset.samtAudio),audio);}
+    catch(error){alert('تعذر قراءة نمط الإيقاع.');}
     return;
   }
   const publish=e.target.closest('.publish-btn');
   if(publish){
-    if(viewMode!=='bayt')return;
     openPublishModal(publish.dataset.sadr,publish.dataset.ajz,publish.dataset.bahr,publish.dataset.rawi);
+    return;
+  }
+  const analyze=e.target.closest('[data-analyze]');
+  if(analyze){
+    const poem=loadNotebook().find(x=>x.id===analyze.dataset.analyze);
+    if(poem){$('saved-page').style.display='none';showInAnalyzer(poem.text,poem.id);}
+    return;
+  }
+  const pdf=e.target.closest('[data-pdf]');
+  if(pdf){
+    const poem=loadNotebook().find(x=>x.id===pdf.dataset.pdf);
+    if(poem)saveBooklet(pdf,poem.title,poem.poet,toBayts(poem.text),poem.tashtir?mineOf(poem.tashtir.cut):null);
     return;
   }
   const o=e.target.closest('[data-open]');
@@ -1170,6 +1236,12 @@ $('nb-import').addEventListener('change',e=>{
   const f=e.target.files[0];
   if(f)nbImport(f);
   e.target.value='';
+});
+$('side-pdf').addEventListener('click',()=>{
+  const bayts=toBayts(inputEl.value).filter(b=>b[1]);
+  if(!bayts.length){alert('أدخل قصيدة من أبيات كاملة أولًا.');return;}
+  const saved=loadNotebook().find(p=>p.id===editingId);
+  saveBooklet($('side-pdf'),saved?saved.title:'',saved?saved.poet:loadDefaultPoet(),bayts,null);
 });
 
 /* ============ الأحداث ============ */
@@ -1284,7 +1356,7 @@ home.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
  if(go==='analyze'){home.style.display='none';window.scrollTo(0,0);}
  else $({write:'open-write',mishtar:'open-mishtar',saved:'open-saved'}[go]).click();
 }));
-$('open-home').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='none';home.style.display='block';initFloat();});
+$('open-home').addEventListener('click',()=>{sidePanel.classList.remove('open');$('wheel-page').style.display='none';$('lab-page').style.display='none';home.style.display='block';initFloat();});
 document.addEventListener('samt-splash-done',initFloat);
 
 window.SamtNavigation = {
@@ -1313,6 +1385,10 @@ window.SamtNavigation = {
     }
     if (visible('write-page')) {
       $('write-page').style.display = 'none';
+      return true;
+    }
+    if (visible('lab-page')) {
+      $('lab-page').style.display = 'none';
       return true;
     }
     if (visible('wheel-page')) {
