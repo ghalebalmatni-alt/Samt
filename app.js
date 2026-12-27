@@ -88,6 +88,72 @@ function writing(reading,bad){
     return '<span class="'+cls+'">'+u.ch+v+'</span>';
   }).join('')+'</div>';
 }
+function buildProsodyAudioIntervals(codes){
+  const intervals=[];
+  codes.forEach((raw,footIndex)=>{
+    const code=String(raw||'');
+    const syllables=[];
+    for(let i=0;i<code.length;i++){
+      if(code[i]!=='/')continue;
+      const long=code[i+1]==='o';
+      syllables.push(long?2:1);
+      if(long)i++;
+    }
+    if(!syllables.length)syllables.push(1);
+    syllables.forEach((units,index)=>{
+      const footPause=index===syllables.length-1&&footIndex<codes.length-1?115:0;
+      intervals.push((units===2?255:135)+footPause);
+    });
+  });
+  if(intervals.length)intervals[intervals.length-1]=180;
+  return intervals;
+}
+async function playProsodyAudio(codes,button){
+  const label=button.textContent;
+  const intervals=buildProsodyAudioIntervals(codes);
+  button.disabled=true;
+  button.textContent='يُشغَّل الإيقاع…';
+  try{
+    const native=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SamtAudio;
+    if(native&&native.playPattern){
+      await native.playPattern({intervals});
+    }else{
+      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContextClass)throw new Error('تشغيل الصوت غير مدعوم في هذا الجهاز.');
+      const context=new AudioContextClass();
+      await context.resume();
+      let at=context.currentTime+0.035;
+      intervals.forEach(delay=>{
+        const body=context.createOscillator(),bodyGain=context.createGain();
+        body.type='sine';
+        body.frequency.setValueAtTime(148,at);
+        body.frequency.exponentialRampToValueAtTime(72,at+0.058);
+        bodyGain.gain.setValueAtTime(0.42,at);
+        bodyGain.gain.exponentialRampToValueAtTime(0.001,at+0.075);
+        body.connect(bodyGain);bodyGain.connect(context.destination);
+        body.start(at);body.stop(at+0.08);
+        const click=context.createOscillator(),clickGain=context.createGain();
+        click.type='sine';
+        click.frequency.setValueAtTime(615,at);
+        click.frequency.exponentialRampToValueAtTime(210,at+0.025);
+        clickGain.gain.setValueAtTime(0.18,at);
+        clickGain.gain.exponentialRampToValueAtTime(0.001,at+0.032);
+        click.connect(clickGain);clickGain.connect(context.destination);
+        click.start(at);click.stop(at+0.035);
+        at+=delay/1000;
+      });
+      await new Promise(resolve=>setTimeout(resolve,intervals.reduce((sum,n)=>sum+n,0)+120));
+      await context.close();
+    }
+  }catch(error){
+    console.error(error);
+    alert('تعذر تشغيل الإيقاع. '+(error&&error.message?error.message:''));
+  }finally{
+    button.disabled=false;
+    button.textContent=label;
+  }
+}
+
 function shatrView(hit){
   const {r,p}=hit,a=align(r.sym,p.feet);
   let h=block('الكتابة العروضية',writing(r,a.badSym)+'<div class="sym-row" dir="ltr">'+fmt(r.sym)+'</div>'+
@@ -107,6 +173,8 @@ function shatrView(hit){
       '<button type="button" class="foot-info-toggle" aria-expanded="false" data-foot-toggle="'+i+'">تفصيل التفعيلة</button>'+
       '<div class="foot-detail" data-foot-detail="'+i+'">'+esc(detail)+'</div></div>';
   }).join('')+'</div>');
+  const audioPattern=p.feet.map(f=>f.code).join('|');
+  h+='<div class="prosody-audio-row"><button type="button" class="btn prosody-audio-btn" data-samt-audio="'+esc(audioPattern)+'">سماع الإيقاع العروضي</button></div>';
   if(r.used.length)h+=block('القواعد المطبقة',r.used.map(x=>'<span class="rule-tag used">'+x+'</span>').join(' '));
   return h;
 }
@@ -1045,6 +1113,11 @@ $('saved-close').addEventListener('click',()=>{
 $('sf-save').addEventListener('click',savedSaveForm);
 
 document.addEventListener('click',e=>{
+  const audio=e.target.closest('[data-samt-audio]');
+  if(audio){
+    playProsodyAudio(audio.dataset.samtAudio.split('|'),audio);
+    return;
+  }
   const publish=e.target.closest('.publish-btn');
   if(publish){
     if(viewMode!=='bayt')return;
