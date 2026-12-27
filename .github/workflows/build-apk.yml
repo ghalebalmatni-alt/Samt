@@ -61,6 +61,24 @@ jobs:
           npm install --save-dev @capacitor/cli@7.4.3
           npx cap init "سَمْت" "com.ghalebalmatni.samt" --web-dir=www
           npx cap add android
+          # Enable Kotlin for the generated native audio plugin.
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android/build.gradle")
+          app = Path("android/app/build.gradle")
+          root_text = root.read_text(encoding="utf-8")
+          app_text = app.read_text(encoding="utf-8")
+          if "kotlin-gradle-plugin" not in root_text:
+              root_text = """buildscript {
+              repositories { google(); mavenCentral() }
+              dependencies { classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21" }
+          }
+          """ + root_text
+          if "kotlin-android" not in app_text:
+              app_text += "\napply plugin: 'kotlin-android'\n"
+          root.write_text(root_text, encoding="utf-8")
+          app.write_text(app_text, encoding="utf-8")
+          PY
           # Generate native Android launcher icons from the project's existing artwork.
           mkdir -p assets
           cp icons/android-512.png assets/icon.png
@@ -75,16 +93,35 @@ jobs:
           package com.ghalebalmatni.samt;
 
           import android.os.Bundle;
+          import androidx.activity.OnBackPressedCallback;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(SamtStoragePlugin.class);
+                  registerPlugin(SamtAudioPlugin.class);
                   super.onCreate(savedInstanceState);
+
+                  getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                      @Override
+                      public void handleOnBackPressed() {
+                          if (getBridge() == null || getBridge().getWebView() == null) {
+                              finish();
+                              return;
+                          }
+                          getBridge().getWebView().evaluateJavascript(
+                              "window.SamtNavigation && window.SamtNavigation.handleBack() === true",
+                              value -> {
+                                  if (!"true".equals(value)) finish();
+                              }
+                          );
+                      }
+                  });
               }
           }
           JAVA
+          cp native/SamtAudioPlugin.kt android/app/src/main/java/com/ghalebalmatni/samt/SamtAudioPlugin.kt
           cat > android/app/src/main/java/com/ghalebalmatni/samt/SamtStoragePlugin.java <<'JAVA'
           package com.ghalebalmatni.samt;
 
@@ -276,14 +313,15 @@ jobs:
           node --check www/app.js
           node --check www/app-ui.js
           node --check www/wheel.js
+          test -f android/app/src/main/java/com/ghalebalmatni/samt/SamtAudioPlugin.kt
           python3 - <<'PY'
           from pathlib import Path
           import re
           root = Path("www")
           html = (root / "index.html").read_text(encoding="utf-8")
           css = (root / "styles.css").read_text(encoding="utf-8")
-          refs = re.findall(r'<script[^>]+src=["\\']([^"\\']+)', html)
-          refs += re.findall(r'<link[^>]+href=["\\']([^"\\']+)', html)
+          refs = re.findall(r"""<script[^>]+src=["']([^"']+)""", html)
+          refs += re.findall(r"""<link[^>]+href=["']([^"']+)""", html)
           missing = [ref for ref in refs if not ref.startswith(("http://", "https://", "data:")) and not (root / ref).exists()]
           if missing:
               raise SystemExit("Missing packaged assets: " + ", ".join(missing))

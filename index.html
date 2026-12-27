@@ -47,11 +47,12 @@
 <aside id="side-panel" class="side-panel">
   <div class="side-header">
     <div class="side-title">سَمْت</div>
-    <button id="side-close" class="side-close">×</button>
+    <button id="side-close" class="side-close">-</button>
   </div>
 
   <div class="side-section">
     <button id="open-home" class="btn side-wide"><span class="btn-label">الصفحة الرئيسية</span></button>
+    <button id="open-analyze" class="btn side-wide"><span class="btn-label">تحليل الشعر</span></button>
   </div>
 
   <div class="side-section">
@@ -76,6 +77,7 @@
   <div class="side-section">
     <div class="label">العروض</div>
     <button id="open-wheel" class="btn side-wide"><span class="btn-label">عجلة البحور</span></button>
+    <button id="open-lab" class="btn side-wide"><span class="btn-label">مختبر العروض</span></button>
   </div>
 
   <div class="side-section">
@@ -83,15 +85,80 @@
     <div class="nb-actions">
       <button class="btn" id="nb-export"><span class="btn-label">تصدير JSON</span></button>
       <label class="btn" for="nb-import"><span class="btn-label">استيراد JSON</span><input type="file" id="nb-import" accept=".json,application/json" style="display:none"></label>
+      <button class="btn" id="side-json"><span class="btn-label">تصدير القصيدة الحالية JSON</span></button>
+      <button class="btn" id="side-pdf"><span class="btn-label">تصدير القصيدة الحالية PDF</span></button>
     </div>
   </div>
 </aside>
+
+<div id="lab-page" class="write-page" style="display:none">
+  <div class="write-content lab-content">
+    <div class="page-header">
+      <h2>مختبر العروض</h2>
+      <button id="lab-close" class="side-close" aria-label="إغلاق">-</button>
+    </div>
+    <p class="lab-intro">أدوات تجريبية لفهم الإيقاع العروضي ومراحل التحليل. عجلة البحور هنا ثابتة للشرح ولا تختار بحرًا عشوائيًا.</p>
+
+    <section class="lab-card">
+      <h3>التغذية الراجعة</h3>
+      <p>اختبر الاستجابة البصرية والاهتزاز عند الخطأ وعند مطابقة الوزن.</p>
+      <div class="lab-feedback-stage" id="lab-feedback-stage">
+        <div id="lab-feedback-message" class="lab-feedback-message">جرّب النتيجة</div>
+      </div>
+      <div class="lab-actions">
+        <button class="btn lab-action" id="lab-error"><span class="btn-label">وزن غير مطابق</span></button>
+        <button class="btn lab-action" id="lab-correct"><span class="btn-label">وزن مطابق</span></button>
+      </div>
+    </section>
+
+    <section class="lab-card">
+      <h3>سماع البحر</h3>
+      <p>يُولَّد الإيقاع من نمط التفعيلات برمجيًا، دون ملفات صوتية جاهزة.</p>
+      <label for="lab-meter">البحر وصورته</label>
+      <select id="lab-meter" class="lab-meter-select"></select>
+      <div id="lab-meter-info" class="lab-meter-info">اختر بحرًا لسماع نمطه.</div>
+      <button class="btn lab-action" id="lab-play-meter"><span class="btn-label">سماع البحر</span></button>
+    </section>
+
+    <section class="lab-card">
+      <h3>عجلة البحور</h3>
+      <p>عرض ثابت لأسماء البحور الستة عشر، للتعرّف إليها دون دوران أو اختيار عشوائي.</p>
+      <button class="btn lab-action" id="lab-open-wheel"><span class="btn-label">عرض عجلة البحور</span></button>
+    </section>
+
+    <section class="lab-card">
+      <h3>حالة البداية</h3>
+      <p>هذه هي الحالة التي تظهر قبل إدخال النص في التحليل.</p>
+      <div class="lab-empty-state"><span class="lab-edit-icon">س</span><span>اكتب شطرًا أو بيتًا مشكولًا لبدء التقطيع.</span><span class="lab-caret"></span></div>
+    </section>
+
+    <section class="lab-card">
+      <h3>مراحل التحليل</h3>
+      <p>معاينة مراحل التقطيع ومطابقة البحر وعرض النتيجة.</p>
+      <div class="lab-progress-wrap">
+        <div class="lab-ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="lab-ring-track" cx="60" cy="60" r="50"/>
+            <circle id="lab-ring-progress" class="lab-ring-progress" cx="60" cy="60" r="50"/>
+          </svg>
+          <span id="lab-progress-number">0%</span>
+        </div>
+      </div>
+      <div id="lab-steps" class="lab-steps">
+        <div class="lab-step"><i></i><span>تقطيع النص</span></div>
+        <div class="lab-step"><i></i><span>مطابقة البحر</span></div>
+        <div class="lab-step"><i></i><span>عرض النتيجة</span></div>
+      </div>
+      <button class="btn lab-action" id="lab-run"><span class="btn-label">معاينة مراحل التحليل</span></button>
+    </section>
+  </div>
+</div>
 
 <div id="wheel-page" class="write-page" style="display:none">
   <div class="write-content wheel-content">
     <div class="page-header">
       <h2>عجلة البحور</h2>
-      <button id="wheel-close" class="side-close" aria-label="إغلاق">×</button>
+      <button id="wheel-close" class="side-close" aria-label="إغلاق">-</button>
     </div>
     <p class="wheel-intro">عرض دائري يجمع أسماء البحور الشعرية الستة عشر للتعرّف إليها.</p>
     <div class="wheel-visual">
@@ -109,7 +176,7 @@
   <div class="write-content">
     <div class="page-header">
       <h2>كتابة قصيدة</h2>
-      <button id="write-close" class="side-close" aria-label="إغلاق">×</button>
+      <button id="write-close" class="side-close" aria-label="إغلاق">-</button>
     </div>
     <div class="write-field">
       <label for="write-meter">البحر</label>
@@ -143,7 +210,7 @@
   <div class="write-content">
     <div class="page-header">
       <h2>مِشْطَر</h2>
-      <button id="m-close" class="side-close" aria-label="العودة إلى سَمْت">×</button>
+      <button id="m-close" class="side-close" aria-label="العودة إلى سَمْت">-</button>
     </div>
     <div class="write-field"><label for="m-title">العنوان</label><input id="m-title"></div>
     <div class="write-field"><label for="m-poet">اسم الشاعر</label><input id="m-poet"></div>
@@ -163,7 +230,7 @@
   <div class="write-content">
     <div class="page-header">
       <h2 id="v-title"></h2>
-      <button id="v-close" class="side-close" aria-label="إغلاق">×</button>
+      <button id="v-close" class="side-close" aria-label="إغلاق">-</button>
     </div>
     <div class="write-muted" id="v-poet"></div>
     <div id="v-body"></div>
@@ -179,7 +246,7 @@
   <div class="page-content">
     <div class="page-header">
       <h2>القصائد المحفوظة</h2>
-      <button id="saved-close" class="side-close">×</button>
+      <button id="saved-close" class="side-close">-</button>
     </div>
 
     <div class="page-section">
@@ -222,12 +289,12 @@
     <div class="modal-field">
       <label for="card-size">المقاس</label>
       <select id="card-size">
-        <option value="1080">1080 × 1080</option>
-        <option value="1920">1080 × 1920</option>
+        <option value="1080">1080 - 1080</option>
+        <option value="1920">1080 - 1920</option>
       </select>
     </div>
     <div class="modal-field">
-      <label for="poet-name">اسم الشاعر (اختياري)</label>
+      <label for="poet-name">اسم الشاعر</label>
       <input type="text" id="poet-name" placeholder="اتركه فارغًا أو اكتب اسمك">
     </div>
     <div class="modal-actions">
