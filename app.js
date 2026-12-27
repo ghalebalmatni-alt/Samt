@@ -961,8 +961,8 @@ function writePresenceCheck(actual,choice){
 function renderWriteExerciseNow(){
   const out=$('write-result'),meterKey=$('write-meter').value;
   const sadr=$('write-sadr').value.trim(),ajz=$('write-ajz').value.trim();
-  if(!sadr&&!ajz){out.innerHTML=startStateMarkup('ابدأ كتابة قصيدتك','اختر البحر، ثم اكتب الصدر والعجز لمراجعة الوزن والقافية.');out.dataset.resultState='';return;}
-  if(!sadr||!ajz){out.innerHTML='<div class="write-muted">أدخل الصدر والعجز حتى يمكن التحقق من وزن البيت كاملًا.</div>';out.dataset.resultState='';return;}
+  if(!sadr&&!ajz){out.innerHTML=startStateMarkup('ابدأ كتابة قصيدتك','اختر البحر، ثم اكتب الصدر والعجز لمراجعة الوزن والقافية.');out.dataset.resultState='';lastWriteFeedback=null;return;}
+  if(!sadr||!ajz){out.innerHTML='<div class="write-muted">أدخل الصدر والعجز حتى يمكن التحقق من وزن البيت كاملًا.</div>';out.dataset.resultState='';lastWriteFeedback=null;return;}
   const r1=readings(sadr),r2=readings(ajz),res=searchVerseForMeter(r1,r2,meterKey);
   if(!res){out.innerHTML='<div class="write-bad">لم أجد وزنًا مطابقًا ضمن صور البحر المسجلة. تحقق من التشكيل والكتابة العروضية.</div>';out.dataset.resultState='error';return;}
   const best=res.list[0],a1=align(best.s1.r.sym,best.s1.p.feet),a2=align(best.s2.r.sym,best.s2.p.feet);
