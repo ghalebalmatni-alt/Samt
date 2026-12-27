@@ -23,7 +23,7 @@ function feedbackMarkup(state){
 function signalFeedback(state,kind){
   if(!state)return;
   const previous=kind==='analysis'?lastAnalysisFeedback:lastWriteFeedback;
-  if(previous===state)return;
+  if(previous===state&&state!=='error')return;
   if(kind==='analysis')lastAnalysisFeedback=state;else lastWriteFeedback=state;
   const target=kind==='analysis'?resultEl:$('write-result');
   const visual=target&&target.querySelector('.result-feedback');
