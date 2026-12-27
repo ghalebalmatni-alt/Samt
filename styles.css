@@ -29,7 +29,7 @@ textarea::placeholder{color:var(--violet)}
   background:var(--panel);border:1px solid var(--crimson);color:var(--beige);
   cursor:pointer;z-index:800;display:flex;align-items:center;justify-content:center;padding:0}
 .side-toggle:hover{background:var(--crimson)}
-#home:not([style*="display: none"]) + #side-toggle{display:none}
+body.home-visible #side-toggle{display:none}
 
 .side-panel{position:fixed;top:0;right:0;width:340px;max-width:88vw;height:100vh;
   background:var(--panel);border-left:2px solid var(--crimson);
@@ -477,3 +477,43 @@ body.splash-active{overflow:hidden}
 .analysis-progress-copy strong{font-size:14px}
 .analysis-progress-copy span{font-size:11px}
 .progress-panel{padding:6px 10px;min-height:0}
+
+/* حركة ضغط ولمعة ممتدة لجميع الأزرار */
+.btn,.side-toggle,.side-close{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  transform:scale(1);
+  transition:transform .16s cubic-bezier(.2,.8,.25,1),border-color .15s,background .15s;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn::after,.side-toggle::after,.side-close::after{
+  content:"";
+  position:absolute;
+  top:-65%;
+  left:-70%;
+  width:42%;
+  height:230%;
+  z-index:1;
+  pointer-events:none;
+  opacity:0;
+  transform:translateX(-180%) skewX(-24deg);
+  background:linear-gradient(105deg,transparent 0%,rgba(255,248,232,.05) 25%,rgba(255,248,232,.72) 50%,rgba(255,248,232,.12) 72%,transparent 100%);
+}
+.btn:active,.side-toggle:active,.side-close:active{transform:scale(.94)}
+.btn:active::after,.side-toggle:active::after,.side-close:active::after{
+  opacity:1;
+  animation:buttonShine .58s ease-out;
+}
+.btn .btn-label,.side-toggle svg{position:relative;z-index:2}
+.btn .corner{z-index:3}
+@keyframes buttonShine{
+  0%{transform:translateX(-180%) skewX(-24deg);opacity:0}
+  18%{opacity:1}
+  100%{transform:translateX(520%) skewX(-24deg);opacity:0}
+}
+.side-toggle{position:fixed}
+@media(prefers-reduced-motion:reduce){
+  .btn,.side-toggle,.side-close{transition:none}
+  .btn:active::after,.side-toggle:active::after,.side-close:active::after{animation:none}
+}
