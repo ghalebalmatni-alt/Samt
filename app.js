@@ -4,7 +4,7 @@
 const {FATHA,DAMMA,KASRA,FATHATAN,DAMMATAN,KASRATAN,SHADDA,SUKUN,DAGGER,HARAKAT,TANWIN,ALL_DIAC,TV,SUN,vow,voiced,isAlef,parseText,DAGGER_WORDS,addHiddenLetters,normalizeWord,wordUnits,readings,F,FUL,MAF,MUS,FAI,FAT,MFT,MTF,MFU,MTD,FAT2,KHM,METERS,buildPatterns,distance,bestFor,rank,searchShatr,searchVerseForMeter,searchVerse,align,completions,missingMarks,poemMeter,isSakin,analyzeQafiyaEnd,compareQafiyas,LETTER_NAMES,letterName,detectAutoRawi,checkTaasisAny,checkMaqsurah,checkLuzum}=window.SamtProsody;
 /* ===== العرض ===== */
 let syllabicMode=false;
-let viewMode='shatr';
+let viewMode='bayt';
 let bahrOn=true;
 const $=id=>document.getElementById(id),inputEl=$('input'),resultEl=$('result');
 let lastAnalysisFeedback=null,lastWriteFeedback=null;
@@ -97,100 +97,7 @@ function writing(reading,bad){
     return '<span class="'+cls+'">'+u.ch+v+'</span>';
   }).join('')+'</div>';
 }
-function buildProsodyAudioIntervals(symbols){
-  const parts=Array.isArray(symbols)?symbols:[symbols];
-  const intervals=[];
-  for(let partIndex=0;partIndex<parts.length;partIndex++){
-    const code=String(parts[partIndex]||'');
-    if(!code||code.includes('?'))return null;
-    const hits=[];
-    for(let i=0;i<code.length;i++){
-      if(code[i]==='/'){
-        const long=code[i+1]==='o';
-        hits.push(long?305:170);
-        if(long)i++;
-      }else if(code[i]==='o'){
-        if(hits.length)hits[hits.length-1]=305;
-        else hits.push(305);
-      }
-    }
-    if(!hits.length)return null;
-    if(partIndex<parts.length-1)hits[hits.length-1]+=(partIndex%2===0?190:520);
-    intervals.push(...hits);
-  }
-  return intervals;
-}
-function audioButton(label,symbols){
-  const list=(Array.isArray(symbols)?symbols:[symbols]).filter(Boolean);
-  if(!list.length||list.some(code=>String(code).includes('?')))
-    return '<div class="note audio-note">أكمل التشكيل حتى يمكن تحويل التقطيع الفعلي إلى إيقاع.</div>';
-  return '<div class="prosody-audio-row"><button type="button" class="btn prosody-audio-btn" data-samt-audio="'+esc(JSON.stringify(list))+'"><span class="btn-label">'+label+'</span></button></div>';
-}
-async function playProsodyAudio(symbols,button){
-  const label=button.querySelector('.btn-label')?.textContent||button.textContent;
-  const intervals=buildProsodyAudioIntervals(symbols);
-  if(!intervals){alert('لا يمكن توليد الإيقاع قبل اكتمال التقطيع والتشكيل.');return;}
-  button.disabled=true;
-  if(button.querySelector('.btn-label'))button.querySelector('.btn-label').textContent='يُشغَّل الإيقاع…';
-  else button.textContent='يُشغَّل الإيقاع…';
-  try{
-    const native=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.SamtAudio;
-    if(native&&native.playPattern){
-      await native.playPattern({intervals});
-    }else{
-      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-      if(!AudioContextClass)throw new Error('تشغيل الصوت غير مدعوم في هذا الجهاز.');
-      const context=new AudioContextClass();
-      await context.resume();
-      let at=context.currentTime+0.035;
-      intervals.forEach(delay=>{
-        const body=context.createOscillator(),bodyGain=context.createGain();
-        body.type='sine';
-        body.frequency.setValueAtTime(148,at);
-        body.frequency.exponentialRampToValueAtTime(72,at+0.058);
-        bodyGain.gain.setValueAtTime(0.42,at);
-        bodyGain.gain.exponentialRampToValueAtTime(0.001,at+0.075);
-        body.connect(bodyGain);bodyGain.connect(context.destination);
-        body.start(at);body.stop(at+0.08);
-        const click=context.createOscillator(),clickGain=context.createGain();
-        click.type='sine';
-        click.frequency.setValueAtTime(615,at);
-        click.frequency.exponentialRampToValueAtTime(210,at+0.025);
-        clickGain.gain.setValueAtTime(0.18,at);
-        clickGain.gain.exponentialRampToValueAtTime(0.001,at+0.032);
-        click.connect(clickGain);clickGain.connect(context.destination);
-        click.start(at);click.stop(at+0.035);
-        at+=delay/1000;
-      });
-      await new Promise(resolve=>setTimeout(resolve,intervals.reduce((sum,n)=>sum+n,0)+120));
-      await context.close();
-    }
-  }catch(error){
-    console.error(error);
-    alert('تعذر تشغيل الإيقاع. '+(error&&error.message?error.message:''));
-  }finally{
-    button.disabled=false;
-    if(button.querySelector('.btn-label'))button.querySelector('.btn-label').textContent=label;
-    else button.textContent=label;
-  }
-}
-function selectedShatrSymbol(text){
-  const reads=readings(text),found=searchShatr(reads);
-  return found&&found.list[0]&&found.list[0].r?found.list[0].r.sym:(reads[0]?reads[0].sym:'');
-}
-function selectedBaytSymbols(bayt,meter){
-  const r1=readings(bayt.sadr),r2=readings(bayt.ajz);
-  let found=searchVerse(r1,r2);
-  if(meter){
-    const same=searchVerseForMeter(r1,r2,meter.key);
-    if(same&&same.list[0]&&same.list[0].d===0)found=same;
-  }
-  if(found&&found.list[0]&&found.list[0].s1&&found.list[0].s2)
-    return [found.list[0].s1.r.sym,found.list[0].s2.r.sym];
-  return [selectedShatrSymbol(bayt.sadr),selectedShatrSymbol(bayt.ajz)];
-}
-
-function shatrView(hit,includeAudio=true){
+function shatrView(hit){
   const {r,p}=hit,a=align(r.sym,p.feet);
   let h=block('الكتابة العروضية',writing(r,a.badSym)+'<div class="sym-row" dir="ltr">'+fmt(r.sym)+'</div>'+
     '<div class="analysis-legend"><span><i></i> المتحرك</span><span><i class="sakin"></i> الساكن</span><span><i class="bad"></i> موضع اختلاف الوزن أو نقص التشكيل</span></div>'+
@@ -209,7 +116,6 @@ function shatrView(hit,includeAudio=true){
       '<button type="button" class="foot-info-toggle" aria-expanded="false" data-foot-toggle="'+i+'">تفصيل التفعيلة</button>'+
       '<div class="foot-detail" data-foot-detail="'+i+'">'+esc(detail)+'</div></div>';
   }).join('')+'</div>');
-  if(includeAudio)h+=audioButton('سماع الشطر',[r.sym]);
   if(r.used.length)h+=block('القواعد المطبقة',r.used.map(x=>'<span class="rule-tag used">'+x+'</span>').join(' '));
   return h;
 }
@@ -227,15 +133,15 @@ function header(title,res,complete=true){
   return block(title,h,'bahr-verified');
 }
 
-function single(reads,text,includeAudio=true){
+function single(reads,text){
   const res=searchShatr(reads);if(!res)return '<div class="hint">تعذّر التعرف على الوزن</div>';
   let h=text&&missingMarks(text).length?'<div class="note">'+missingText(text)+'</div>':'';
   if(res.list[0].d){
     const c=completions(reads);
     if(c.length)h+=block('إن كان الشطر لم يكتمل','<div class="cands">'+c.slice(0,6).map(x=>'<div class="cand"><span class="nm">'+x.p.bahr+' ('+x.p.type+')</span><span class="code" dir="ltr">'+fmt(x.rest)+'</span></div>').join('')+'</div>');
   }
-  if(!bahrOn)return block('الكتابة العروضية',writing(res.list[0].r,[])+'<div class="sym-row" dir="ltr">'+fmt(res.list[0].r.sym)+'</div>')+(includeAudio?audioButton('سماع الشطر',[res.list[0].r.sym]):'');
-  return h+header('البحر',res,!reads.some(r=>r.sym.includes('?')))+shatrView(res.list[0],includeAudio);
+  if(!bahrOn)return block('الكتابة العروضية',writing(res.list[0].r,[])+'<div class="sym-row" dir="ltr">'+fmt(res.list[0].r.sym)+'</div>');
+  return h+header('البحر',res,!reads.some(r=>r.sym.includes('?')))+shatrView(res.list[0]);
 }
 
 /* ============ المرحلة 2: القافية ============ */
@@ -245,24 +151,73 @@ const rawiOverride=new Map((()=>{
 })());
 function saveRawiChoices(){try{localStorage.setItem(KEY_RAWI,JSON.stringify([...rawiOverride]));}catch(e){}}
 
-function renderQafiyaCard(qafiya,issues){
+const HARAKA_NAMES={fatha:'الفتح',damma:'الضم',kasra:'الكسر'};
+/* شرح مبسّط لمصطلحات القافية، يفتحه زر i */
+const TERMS={
+  'الروي':['الحرف الذي تُبنى عليه القصيدة ويتكرر في آخر كل بيت، وإليه تُنسب فيقال: لامية أو ميمية.','«بِسِقْطِ اللِّوَى بَيْنَ الدَّخُولِ فَحَوْمَلِ»: الروي اللام.'],
+  'المجرى':['حركة الروي إذا كان متحركًا (الروي المطلق). أما الروي الساكن فلا مجرى له.','«فَحَوْمَلِ»: المجرى الكسرة.'],
+  'الوصل':['ما يأتي بعد الروي مباشرة: ألف أو واو أو ياء تنشأ من إشباع حركته، أو هاء تليه.','«أَقِلِّي اللَّوْمَ عَاذِلَ وَالعِتَابَا»: الروي الباء، والألف بعدها وصل.'],
+  'الخروج':['حرف المد الذي ينشأ من إشباع حركة هاء الوصل.','«فَمُقَامُهَا»: الميم روي، والهاء وصل، والألف بعدها خروج.'],
+  'الردف':['ألف أو واو أو ياء ساكنة تأتي قبل الروي مباشرة، بلا حرف بينهما.','«العِتَابَا»: الألف التي قبل الباء ردف.'],
+  'التأسيس':['ألف قبل الروي، يفصلها عنه حرف واحد متحرك.','«المَكَارِمُ»: الألف تأسيس، ثم الراء، ثم الميم الروي.'],
+  'الدخيل':['الحرف المتحرك الواقع بين ألف التأسيس والروي. يجوز أن يتغير من بيت إلى بيت.','«المَكَارِمُ»: الراء دخيل.'],
+  'التوجيه':['حركة الحرف الذي قبل الروي المقيد (الساكن). عدّ الخليل جمع الفتحة مع الضمة أو الكسرة عيبًا، ولم يعب الضمة مع الكسرة، ولم يرَ الأخفش اختلافه عيبًا.','«وَقَاتِمِ الأَعْمَاقِ خَاوِي المُخْتَرَقْ»: القاف روي ساكن، وفتحة الراء قبلها توجيه.'],
+  'اللوازم':['ويسمى لزوم ما لا يلزم: أن يلتزم الشاعر قبل الروي حرفًا لا توجبه القافية.','اشتهر به أبو العلاء المعري في «اللزوميات».'],
+  'اختلاف الروي':['تغيّر حرف الروي بين الأبيات. إن تقارب الحرفان مخرجًا سُمّي إكفاءً، وإن تباعدا سُمّي إجازة.',''],
+  'الإقواء':['اختلاف المجرى بين الضم والكسر في قصيدة واحدة.',''],
+  'الإصراف':['اختلاف المجرى بالفتح مع الضم أو الكسر.',''],
+  'سناد الردف':['أن يكون بيتٌ مردوفًا وآخر بلا ردف. أما تعاقب الواو والياء ردفين فمقبول.',''],
+  'سناد التأسيس':['أن يؤتى بألف التأسيس في بيت وتُترك في آخر.',''],
+  'سناد الحذو':['اختلاف الحذو، وهو حركة ما قبل الردف.',''],
+  'سناد التوجيه':['اختلاف حركة ما قبل الروي المقيد. عابه الخليل إذا اجتمعت الفتحة مع غيرها، ولم يعبه الأخفش.',''],
+  'سناد الإشباع':['اختلاف حركة الدخيل بين الأبيات.',''],
+  'الإيطاء':['تكرار كلمة القافية بلفظها ومعناها في أبيات متقاربة (أقل من سبعة على المشهور).','']
+};
+const termKey=name=>String(name).replace(/\s*\(.*\)$/,'');
+const infoButton=name=>TERMS[termKey(name)]?'<button type="button" class="term-info" data-term="'+esc(termKey(name))+'" aria-label="شرح '+esc(termKey(name))+'">i</button>':'';
+const issueLine=iss=>'<div class="qafiya-issue '+iss.severity+'"><strong>'+esc(iss.type)+'</strong>'+infoButton(iss.type)+' '+esc(iss.detail)+'</div>';
+/* هل التوجيه ثابت في أبيات الروي المقيد؟ */
+function tawjihState(qafiyas){
+  const set=new Set(qafiyas.map(q=>q&&q.tawjih).filter(Boolean));
+  if(set.size<2)return null;
+  return {list:[...set].map(v=>HARAKA_NAMES[v]).join(' / '),
+    note:set.has('fatha')?'غير مستقر: اجتمع الفتح مع غيره (سناد توجيه عند الخليل، ولم يعبه الأخفش).':'غير مستقر بين الضم والكسر، ولم يعدّه الخليل عيبًا.'};
+}
+const termCell=(name,val,note)=>'<div class="qafiya-element'+(note?' is-unstable':'')+'">'+infoButton(name)+
+  '<span class="qafiya-name">'+esc(name)+'</span><span class="qafiya-val">'+esc(val)+'</span>'+(note?'<span class="qafiya-note">'+esc(note)+'</span>':'')+'</div>';
+function qafiyaValues(q){
+  return [
+    ['الروي',q.rawi||'غير محدد'],
+    ['المجرى',q.rawiVowel==='sukun'?'لا مجرى (روي ساكن)':(HARAKA_NAMES[q.rawiVowel]||'غير محدد')],
+    ['الوصل',q.wasl||'—'],
+    ['الخروج',q.khuruj||'—'],
+    ['الردف',q.radf||'—'],
+    ['التأسيس',q.taasis||'—'],
+    ['الدخيل',q.dakhil||'—'],
+    ['التوجيه',HARAKA_NAMES[q.tawjih]||'—']
+  ];
+}
+/* جدول القصيدة: قيمة كل عنصر عبر الأبيات جميعًا */
+function poemQafiyaTable(qafiyas){
+  const valid=qafiyas.filter(q=>q&&q.rawi),rows=valid.map(qafiyaValues),tawjih=tawjihState(valid);
+  return '<div class="qafiya-elements">'+rows[0].map(([name],i)=>{
+    const seen=[...new Set(rows.map(r=>r[i][1]))];
+    if(name==='التوجيه'){
+      if(tawjih)return termCell(name,tawjih.list,tawjih.note);
+      const only=seen.filter(v=>v!=='—');
+      return termCell(name,only[0]||'—');
+    }
+    /* الدخيل يتغير بطبيعته */
+    if(seen.length===1)return termCell(name,seen[0]);
+    return termCell(name,name==='الدخيل'?'متنوع':'غير موحّد');
+  }).join('')+'</div>';
+}
+function renderQafiyaCard(qafiya,issues,tawjih){
   if(!qafiya)return '';
-  const harakaName={fatha:'الفتح',damma:'الضم',kasra:'الكسر',sukun:'مقيد (ساكن)'};
-  const majraText=qafiya.rawiVowel?(harakaName[qafiya.rawiVowel]||qafiya.rawiVowel):'غير محدد';
   let html='<div class="block qafiya-block"><div class="label">القافية</div>';
   html+='<div class="qafiya-elements">';
-  const items=[
-    ['الروي',qafiya.rawi||'غير محدد'],
-    ['المجرى',majraText],
-    ['الوصل',qafiya.wasl||'—'],
-    ['الخروج',qafiya.khuruj||'—'],
-    ['الردف',qafiya.radf||'—'],
-    ['التأسيس',qafiya.taasis||'—'],
-    ['الدخيل',qafiya.dakhil||'—']
-  ];
-  for(const [name,val] of items){
-    html+='<div class="qafiya-element"><span class="qafiya-name">'+esc(name)+'</span><span class="qafiya-val">'+esc(val)+'</span></div>';
-  }
+  for(const [name,val] of qafiyaValues(qafiya))
+    html+=termCell(name,val,name==='التوجيه'&&tawjih&&qafiya.tawjih?tawjih.note:'');
   html+='</div>';
   if(qafiya.hasUncertainty&&qafiya.uncertaintyInfo){
     const info=qafiya.uncertaintyInfo;
@@ -279,7 +234,7 @@ function renderQafiyaCard(qafiya,issues){
   }
   if(issues&&issues.length){
     html+='<div class="qafiya-issues"><div class="label">تنبيهات القافية</div>';
-    for(const iss of issues)html+='<div class="qafiya-issue '+iss.severity+'"><strong>'+esc(iss.type)+':</strong> '+esc(iss.detail)+'</div>';
+    for(const iss of issues)html+=issueLine(iss);
     html+='</div>';
   }else if(issues&&issues.length===0){
     html+='<div class="qafiya-ok">✓ لا اختلافات بين الأبيات</div>';
@@ -338,6 +293,8 @@ function buildPoemSummary(bayts,qafiyas,meter){
     h+='<div class="poem-auto-rawi">الروي التلقائي: «'+esc(autoRawi.letter)+'» ('+autoRawi.count+'/'+autoRawi.total+')</div>';
   }
 
+  h+=poemQafiyaTable(validQ);
+
   if(!allSameRawi){
     const rawis=[...new Set(validQ.map(q=>q.rawi))];
     h+='<div class="agree-no">⚠ اختلاف الروي: '+rawis.join(' / ')+'</div>';
@@ -345,15 +302,13 @@ function buildPoemSummary(bayts,qafiyas,meter){
 
   const luzum=checkLuzum(validQ);
   if(luzum){
-    h+='<div class="poem-luzum">اللوازم: حرف «'+esc(luzum.letter)+'» مع الروي</div>';
+    h+='<div class="poem-luzum">اللوازم'+infoButton('اللوازم')+' حرف «'+esc(luzum.letter)+'» مع الروي</div>';
   }
 
   const issues=compareQafiyas(qafiyas);
   if(issues&&issues.length){
     h+='<div class="qafiya-issues">';
-    for(const iss of issues){
-      h+='<div class="qafiya-issue '+iss.severity+'"><strong>'+esc(iss.type)+':</strong> '+esc(iss.detail)+'</div>';
-    }
+    for(const iss of issues)h+=issueLine(iss);
     h+='</div>';
   }
 
@@ -921,7 +876,7 @@ async function runCardAction(button,action){
 }
 
 /* ============ عرض البيت ============ */
-function renderBayt(bayt,index,includeQafiya,issues,meter){
+function renderBayt(bayt,index,includeQafiya,issues,meter,tawjih){
   let h='';
   if(index)h+='<div class="sh-header">البيت '+index+'</div>';
 
@@ -936,20 +891,19 @@ function renderBayt(bayt,index,includeQafiya,issues,meter){
   }
   const qafiya=analyzeQafiyaEnd(bayt.ajz,rawiOverride);
   if(bahrOn&&bahrRes)h+=header('بحر البيت',bahrRes,!short.length&&![...r1,...r2].some(r=>r.sym.includes('?')));
-  if(includeQafiya&&qafiya)h+=renderQafiyaCard(qafiya,issues||null);
+  if(includeQafiya&&qafiya)h+=renderQafiyaCard(qafiya,issues||null,tawjih);
 
   if(bahrOn&&bahrRes){
-    h+='<div class="sh-header">الصدر</div>'+shatrView(bahrRes.list[0].s1,false);
-    h+='<div class="sh-header">العجز</div>'+shatrView(bahrRes.list[0].s2,false);
+    h+='<div class="sh-header">الصدر</div>'+shatrView(bahrRes.list[0].s1);
+    h+='<div class="sh-header">العجز</div>'+shatrView(bahrRes.list[0].s2);
   }else{
     if(!short.length)h+='<div class="agree-no">⚠ لم أجد وزنًا مطابقًا لهذا البيت.</div>';
-    h+=single(readings(bayt.sadr),bayt.sadr,false);
-    h+=single(readings(bayt.ajz),bayt.ajz,false);
+    h+=single(readings(bayt.sadr),bayt.sadr);
+    h+=single(readings(bayt.ajz),bayt.ajz);
   }
 
-  if(viewMode!=='shatr'){
+  {
     if(viewMode==='bayt'){
-      h+=audioButton('سماع البيت',selectedBaytSymbols(bayt,meter));
       h+='<div class="publish-row"><button class="btn tashtir-from-analysis" data-sadr="'+esc(bayt.sadr)+'" data-ajz="'+esc(bayt.ajz)+'"><span class="btn-label">تشطير هذا البيت</span></button></div>';
     }
     const bahrName=bahrRes&&bahrRes.list[0]?bahrRes.list[0].bahr+' ('+bahrRes.list[0].type+')':'غير محدد';
@@ -964,7 +918,7 @@ function renderBayt(bayt,index,includeQafiya,issues,meter){
 
 /* ============ العرض الرئيسي ============ */
 function applyMode(){
-  inputEl.placeholder={shatr:'كتابة الشطر…',bayt:'كتابة البيت…',poem:'كتابة القصيدة…'}[viewMode];
+  inputEl.placeholder={bayt:'الصدر في سطر، والعجز في سطر…',poem:'كل شطر في سطر…'}[viewMode];
   inputEl.classList.toggle('poem-mode',viewMode==='poem');
 }
 function renderAnalysisNow(){
@@ -984,48 +938,29 @@ function renderAnalysisNow(){
       const qafiyas=bayts.map(b=>analyzeQafiyaEnd(b.ajz,rawiOverride));
       const meter=bayts.length>1?poemMeter(bayts.map(b=>[readings(b.sadr),readings(b.ajz)])):null;
       h+=buildPoemSummary(bayts,qafiyas,meter);
-      const poemAudioSymbols=bayts.flatMap(b=>selectedBaytSymbols(b,meter));
-      if(lines.length%2===1)poemAudioSymbols.push(selectedShatrSymbol(lines[lines.length-1]));
-      h+=audioButton('سماع القصيدة كاملة',poemAudioSymbols);
       for(let i=0;i<bayts.length;i++){
         h+=renderBayt(bayts[i],i+1,false,null,meter);
       }
-      if(lines.length%2===1){
-        h+='<div class="hint">السطر الأخير فردي — عالجه كشطر مستقل</div>';
-        h+=single(readings(lines[lines.length-1]),lines[lines.length-1],false);
-      }
+      if(lines.length%2===1)h+='<div class="hint">السطر الأخير بلا عجز، فلم يُحلَّل.</div>';
     }
-  }else if(viewMode==='bayt'){
+  }else{
     const bayts=[];
     for(let i=0;i<lines.length;i+=2){
       if(lines[i+1])bayts.push({sadr:lines[i],ajz:lines[i+1]});
     }
     if(!bayts.length){
-      h+='<div class="hint">وضع البيت يحتاج سطرين على الأقل</div>';
-      h+=single(readings(lines[0]),lines[0]);
+      h+='<div class="hint">اكتب العجز في سطر ثانٍ ليكتمل البيت.</div>';
     }else{
       const qafiyas=bayts.map(b=>analyzeQafiyaEnd(b.ajz,rawiOverride));
       const issues=bayts.length>1?compareQafiyas(qafiyas):null;
       const meter=bayts.length>1?poemMeter(bayts.map(b=>[readings(b.sadr),readings(b.ajz)])):null;
       for(let i=0;i<bayts.length;i++){
-        h+=renderBayt(bayts[i],bayts.length>1?i+1:0,true,issues,meter);
+        h+=renderBayt(bayts[i],bayts.length>1?i+1:0,true,issues,meter,tawjihState(qafiyas));
       }
-      if(lines.length%2===1){
-        h+='<div class="hint">السطر الأخير فردي — عالجه كشطر مستقل</div>';
-        h+=single(readings(lines[lines.length-1]),lines[lines.length-1]);
-      }
-    }
-  }else{
-    if(lines.length>1){
-      lines.forEach((line,i)=>{
-        h+='<div class="sh-header">الشطر '+(i+1)+'</div>';
-        h+=single(readings(line),line);
-      });
-    }else{
-      h+=single(readings(lines[0]),lines[0]);
+      if(lines.length%2===1)h+='<div class="hint">السطر الأخير بلا عجز، فلم يُحلَّل.</div>';
     }
   }
-  if(viewMode!=='shatr'&&lines.length>1)h+='<div class="tool-row"><button class="btn" id="to-mishtar"><span class="btn-label">تشطير</span></button>'+
+  if(lines.length>1)h+='<div class="tool-row"><button class="btn" id="to-mishtar"><span class="btn-label">تشطير</span></button>'+
     (viewMode==='poem'?'<button class="btn" id="poem-pdf"><span class="btn-label">كتيّب PDF</span></button>':'')+'</div>';
   resultEl.innerHTML=h;
   addCorners();
@@ -1113,6 +1048,7 @@ function runAnalysis(){
   },90);
 }
 function render(){
+  applyMode();
   if(analysisRequested){runAnalysis();return;}
   showAnalysisStart();
 }
@@ -1197,30 +1133,6 @@ function openWritePage(){
   $('write-page').style.display='block';
   renderWriteExercise();
 }
-/* أدوات سماع البحور المنقولة من المختبر إلى صفحة التحليل */
-const analysisMeterSeen=new Set();
-METERS.forEach(([bahr,type])=>{
-  const key=bahr+'|'+type;
-  if(analysisMeterSeen.has(key))return;
-  analysisMeterSeen.add(key);
-  const option=document.createElement('option');
-  option.value=key;option.textContent=bahr+' — '+type;
-  $('analysis-meter').appendChild(option);
-});
-function updateAnalysisMeterInfo(){
-  const [bahr,type]=$('analysis-meter').value.split('|');
-  const pattern=buildPatterns().find(p=>p.bahr===bahr&&p.type===type);
-  $('analysis-meter-info').textContent=pattern?'نمط التفعيلات: '+pattern.feet.map(f=>f.form).join(' · '):'لا يتوفر قالب مسموع لهذه الصورة.';
-}
-$('analysis-meter').addEventListener('change',updateAnalysisMeterInfo);
-$('analysis-play-meter').addEventListener('click',()=>{
-  const [bahr,type]=$('analysis-meter').value.split('|');
-  const pattern=buildPatterns().find(p=>p.bahr===bahr&&p.type===type);
-  if(!pattern){alert('لا يتوفر قالب لهذا البحر.');return;}
-  playProsodyAudio([pattern.code],$('analysis-play-meter'));
-});
-updateAnalysisMeterInfo();
-
 /* ============ اللوحة الجانبية ============ */
 const sidePanel=$('side-panel');
 $('open-analyze').addEventListener('click',()=>{
@@ -1251,15 +1163,11 @@ $('saved-close').addEventListener('click',()=>{
 $('sf-save').addEventListener('click',savedSaveForm);
 
 document.addEventListener('click',e=>{
+  const term=e.target.closest('.term-info');
+  if(term){openTerm(term.dataset.term);return;}
   const tashtir=e.target.closest('.tashtir-from-analysis');
   if(tashtir){
     openMishtar({input:tashtir.dataset.sadr+'\n'+tashtir.dataset.ajz,title:'',poet:loadDefaultPoet(),cut:'sadr',halves:{},id:null});
-    return;
-  }
-  const audio=e.target.closest('[data-samt-audio]');
-  if(audio){
-    try{playProsodyAudio(JSON.parse(audio.dataset.samtAudio),audio);}
-    catch(error){alert('تعذر قراءة نمط الإيقاع.');}
     return;
   }
   const publish=e.target.closest('.publish-btn');
@@ -1291,6 +1199,18 @@ document.addEventListener('click',e=>{
   if(d){savedDelete(d.dataset.del);return;}
 });
 
+function openTerm(name){
+  const [text,example]=TERMS[name];
+  $('term-title').textContent=name;
+  $('term-text').textContent=text;
+  $('term-example').textContent=example;
+  $('term-example').style.display=example?'block':'none';
+  $('term-modal').style.display='flex';
+}
+const closeTerm=()=>{$('term-modal').style.display='none';};
+$('term-close').addEventListener('click',closeTerm);
+$('term-modal').addEventListener('click',e=>{if(e.target===$('term-modal'))closeTerm();});
+
 /* ============ النسخ الاحتياطي ============ */
 $('nb-export').addEventListener('click',nbExport);
 $('nb-import').addEventListener('change',e=>{
@@ -1320,11 +1240,11 @@ $('analyze-button').addEventListener('click',()=>{
 $('clear').addEventListener('click',()=>{analysisRequested=false;clearInterval(analysisTimer);analysisTimer=null;editingId=null;for(const k of ['title','poet','bahr','rawi'])$('sf-'+k).value='';inputEl.value='';saveDraft();render();inputEl.focus();});
 function toggle(id,fn){const b=$(id);b.addEventListener('click',()=>{fn(b);render();});}
 toggle('mode-toggle',b=>{syllabicMode=!syllabicMode;b.querySelector('.btn-label').textContent=syllabicMode?'الترميز: ب –':'الترميز: / o';});
-const VIEW_MODES=['shatr','bayt','poem'];
-const VIEW_LABELS={shatr:'الوضع: شطر',bayt:'الوضع: بيت',poem:'الوضع: قصيدة'};
+const VIEW_MODES=['bayt','poem'];
+const VIEW_LABELS={bayt:'الوضع: بيت',poem:'الوضع: قصيدة'};
 toggle('verse-toggle',b=>{
   const idx=VIEW_MODES.indexOf(viewMode);
-  viewMode=VIEW_MODES[(idx+1)%3];
+  viewMode=VIEW_MODES[(idx+1)%VIEW_MODES.length];
   b.querySelector('.btn-label').textContent=VIEW_LABELS[viewMode];
   saveDraft();
 });
@@ -1437,6 +1357,10 @@ window.SamtNavigation = {
       return !!el && getComputedStyle(el).display !== 'none';
     };
 
+    if (visible('term-modal')) {
+      $('term-modal').style.display = 'none';
+      return true;
+    }
     if (visible('publish-modal')) {
       $('publish-modal').style.display = 'none';
       return true;

@@ -31,12 +31,9 @@ jobs:
         run: |
           mkdir -p www/fonts
           cp index.html styles.css app.js app-ui.js prosody.js wheel.js manifest.webmanifest sw.js www/
-          cp -r icons textures www/
+          cp -r icons www/
           curl --retry 5 --retry-all-errors --retry-delay 3 -L --fail -o www/fonts/Amiri-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf
           curl --retry 5 --retry-all-errors --retry-delay 3 -L --fail -o www/fonts/Amiri-Bold.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Bold.ttf
-          curl --retry 5 --retry-all-errors --retry-delay 3 -L --fail -o www/fonts/ArefRuqaa-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/arefruqaa/ArefRuqaa-Regular.ttf
-          curl --retry 5 --retry-all-errors --retry-delay 3 -L --fail -o www/fonts/ArefRuqaa-Bold.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/arefruqaa/ArefRuqaa-Bold.ttf
-          curl --retry 5 --retry-all-errors --retry-delay 3 -L --fail -o www/fonts/ArefRuqaa-OFL.txt https://raw.githubusercontent.com/google/fonts/main/ofl/arefruqaa/OFL.txt
           curl --retry 5 --retry-all-errors --retry-delay 3 -L --fail -o 'www/fonts/NotoNaskhArabic[wght].ttf' 'https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf'
           curl --retry 5 --retry-all-errors --retry-delay 3 -L --fail -o www/fonts/Amiri-OFL.txt https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/OFL.txt
           curl --retry 5 --retry-all-errors --retry-delay 3 -L --fail -o www/fonts/NotoNaskhArabic-OFL.txt https://raw.githubusercontent.com/google/fonts/main/ofl/notonaskharabic/OFL.txt
@@ -45,11 +42,9 @@ jobs:
           p = Path("www/styles.css")
           s = p.read_text(encoding="utf-8")
           s = s.replace(
-              "@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap');",
+              "@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap');",
               """@font-face{font-family:'Amiri';src:url('./fonts/Amiri-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
           @font-face{font-family:'Amiri';src:url('./fonts/Amiri-Bold.ttf') format('truetype');font-weight:700;font-style:normal;font-display:swap}
-          @font-face{font-family:'Aref Ruqaa';src:url('./fonts/ArefRuqaa-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
-          @font-face{font-family:'Aref Ruqaa';src:url('./fonts/ArefRuqaa-Bold.ttf') format('truetype');font-weight:700;font-style:normal;font-display:swap}
           @font-face{font-family:'Noto Naskh Arabic';src:url('./fonts/NotoNaskhArabic[wght].ttf') format('truetype');font-weight:400 700;font-style:normal;font-display:swap}"""
           )
           if "fonts.googleapis.com" in s:
@@ -61,24 +56,6 @@ jobs:
           npm install --save-dev @capacitor/cli@7.4.3
           npx cap init "سَمْت" "com.ghalebalmatni.samt" --web-dir=www
           npx cap add android
-          # Enable Kotlin for the generated native audio plugin.
-          python3 - <<'PY'
-          from pathlib import Path
-          root = Path("android/build.gradle")
-          app = Path("android/app/build.gradle")
-          root_text = root.read_text(encoding="utf-8")
-          app_text = app.read_text(encoding="utf-8")
-          if "kotlin-gradle-plugin" not in root_text:
-              root_text = """buildscript {
-              repositories { google(); mavenCentral() }
-              dependencies { classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21" }
-          }
-          """ + root_text
-          if "kotlin-android" not in app_text:
-              app_text += "\napply plugin: 'kotlin-android'\n"
-          root.write_text(root_text, encoding="utf-8")
-          app.write_text(app_text, encoding="utf-8")
-          PY
           # Generate native Android launcher icons from the project's existing artwork.
           mkdir -p assets
           cp icons/android-512.png assets/icon.png
@@ -100,7 +77,6 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(SamtStoragePlugin.class);
-                  registerPlugin(SamtAudioPlugin.class);
                   super.onCreate(savedInstanceState);
 
                   getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -121,7 +97,6 @@ jobs:
               }
           }
           JAVA
-          cp native/SamtAudioPlugin.kt android/app/src/main/java/com/ghalebalmatni/samt/SamtAudioPlugin.kt
           cat > android/app/src/main/java/com/ghalebalmatni/samt/SamtStoragePlugin.java <<'JAVA'
           package com.ghalebalmatni.samt;
 
@@ -319,7 +294,6 @@ jobs:
           node --check www/app.js
           node --check www/app-ui.js
           node --check www/wheel.js
-          test -f android/app/src/main/java/com/ghalebalmatni/samt/SamtAudioPlugin.kt
           python3 - <<'PY'
           from pathlib import Path
           import re

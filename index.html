@@ -95,15 +95,13 @@
       <h2>دوائر الخليل العَروضية</h2>
       <button id="wheel-close" class="side-close" aria-label="إغلاق">-</button>
     </div>
-    <p class="wheel-intro">الدوائر العَروضية الخمس التي رتّبها الخليل بن أحمد الفراهيدي، وما يندرج تحت كل دائرة من بحور.</p>
-    <div class="wheel-visual">
-      <canvas id="meter-wheel" width="600" height="780" aria-label="الدوائر العروضية الخمس وأسماء البحور التابعة لها"></canvas>
-    </div>
-    <div class="wheel-explanation">
-      <h3>الدوائر الخمس</h3>
-      <p>دائرة المختلف: الطويل، المديد، البسيط. دائرة المؤتلف: الوافر، الكامل. دائرة المجتلب: الهزج، الرجز، الرمل. دائرة المشتبه: السريع، المنسرح، الخفيف، المضارع، المقتضب، المجتث. دائرة المتفق: المتقارب، المتدارك.</p>
-      <p>هذه هي دوائر الخليل العَروضية، وليست عجلة لاختيار بحر عشوائي.</p>
-    </div>
+    <p class="wheel-intro">اختر دائرة، ثم اضغط بحرًا لترى من أين يبدأ فكّه، أو اضغط أي موضع على الدائرة وابدأ القراءة منه.</p>
+    <div id="circle-tabs" class="chip-row" role="tablist"></div>
+    <div class="circle-stage"><svg id="khalil-circle" viewBox="0 0 360 360" role="img" aria-label="دائرة عروضية"></svg></div>
+    <div class="circle-key"><span><b>/</b> متحرك</span><span><b>o</b> ساكن</span><span>تُقرأ عكس عقارب الساعة</span></div>
+    <div id="bahr-chips" class="chip-row"></div>
+    <div id="circle-info" class="circle-info" aria-live="polite"></div>
+    <div class="tool-row"><button class="btn" id="circle-trace"><span class="btn-label">تتبّع القراءة</span></button></div>
   </div>
 </div>
 
@@ -207,25 +205,25 @@
   <div class="sub">كتابة مشكولة ← يظهر التقطيع والبنية العروضية والتفعيلات</div>
 </header>
 <main>
-  <textarea id="input" placeholder="كتابة الشطر…" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
-  <section class="analysis-meter-tools">
-    <label for="analysis-meter">سماع البحر وصورته</label>
-    <div class="analysis-meter-row">
-      <select id="analysis-meter" aria-label="اختر البحر وصورته"></select>
-      <button class="btn" id="analysis-play-meter"><span class="btn-label">سماع البحر</span></button>
-    </div>
-    <div id="analysis-meter-info" class="analysis-meter-info">اختر بحرًا لسماع نمطه.</div>
-  </section>
+  <textarea id="input" placeholder="الصدر في سطر، والعجز في سطر…" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
   <div class="controls">
     <button class="btn analyze-action" id="analyze-button"><span class="btn-label">تحليل القصيدة</span></button>
     <button class="btn" id="clear"><span class="btn-label">مسح</span></button>
     <button class="btn" id="mode-toggle"><span class="btn-label">الترميز: / o</span></button>
-    <button class="btn" id="verse-toggle"><span class="btn-label">الوضع: شطر</span></button>
+    <button class="btn" id="verse-toggle"><span class="btn-label">الوضع: بيت</span></button>
     <button class="btn active" id="bahr-toggle"><span class="btn-label">البحر المتوقع</span></button>
     <button class="btn" id="save-current"><span class="btn-label">حفظ</span></button>
   </div>
   <div id="result"></div>
 </main>
+
+<div id="term-modal" class="modal-overlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="term-title">
+  <div class="modal-content">
+    <div class="page-header"><h3 id="term-title"></h3><button id="term-close" class="side-close" aria-label="إغلاق">-</button></div>
+    <p id="term-text"></p>
+    <p id="term-example" class="term-example"></p>
+  </div>
+</div>
 
 <div id="publish-modal" class="modal-overlay" style="display:none">
   <div class="modal-content">
