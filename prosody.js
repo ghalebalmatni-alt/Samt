@@ -449,7 +449,7 @@ function compareQafiyas(qafiyas){
   if(radfSet.size>1){
     const arr=[...radfSet];
     const isWawYa=arr.every(r=>r==='و'||r==='ي');
-    issues.push({type:'سناد الردف',detail:isWawYa?'تعاقب الواو والياء ردفًا (جائز عند بعضهم)':'الردف مختلف: '+arr.join(' / '),severity:isWawYa?'warning':'error'});
+    issues.push({type:'سناد الردف',detail:isWawYa?'تعاقب الواو والياء ردفًا (مقبول عند بعضهم)':'الردف مختلف: '+arr.join(' / '),severity:isWawYa?'warning':'error'});
   }
   if(taasisSet.size>1)issues.push({type:'سناد التأسيس',detail:'التأسيس موجود في بعض الأبيات ومفقود في غيرها',severity:'error'});
   const vowels=key=>new Set(valid.map(q=>q[key]).filter(v=>v&&v!=='sukun'));

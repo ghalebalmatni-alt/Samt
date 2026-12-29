@@ -215,7 +215,7 @@ body.home-visible #side-toggle{display:none}
 .chip.unused{border-style:dashed;color:var(--muted)}
 .chip.active{background:var(--crimson);border-color:var(--crimson);border-style:solid;color:var(--beige)}
 .circle-stage{max-width:420px;margin:6px auto}
-#khalil-circle{display:block;width:100%;height:auto;direction:ltr}
+#khalil-circle{display:block;width:100%;height:auto;direction:ltr;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #khalil-circle text{text-anchor:middle;dominant-baseline:central;fill:var(--beige);font-family:var(--ui)}
 #khalil-circle .ring{fill:none;stroke:var(--line);stroke-width:1.5}
 #khalil-circle .arc{fill:none;stroke:var(--crimson);stroke-width:6;stroke-linecap:round}
